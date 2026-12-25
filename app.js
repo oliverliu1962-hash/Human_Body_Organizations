@@ -58,6 +58,7 @@ function buildPoints(lines){
 function paint(){
   const s=sel&&parts[sel],p=sel&&pts[sel],lay=p?p.k:null,active=mer||(p&&p.m);
   const ghost=s&&s.vis<.25||s&&!['muscle','bone','tissue'].includes(s.s);
+  const bare=!show.muscle&&!show.bone&&(s||!show.skin); // nothing left to show where we are: keep a faint body
   for(const id in mesh){const m=mesh[id],M=m.material,u=m.userData,me=id===sel||(sel&&s&&s.id===id);
     let on=show[u.sys],op=1;
     if(id==='ears'&&show.skin)on=true;
@@ -66,6 +67,7 @@ function paint(){
     if(me)on=true;else if(s){const same=u.sys==='bone';
       if(ghost){op=same?.22:.09;if(!['muscle','bone','skin'].includes(u.sys))op=s.s===u.sys?.5:0;if(u.sys==='tissue')op=0}
       else M.dim=1}
+    if(bare&&!me){if(u.sys==='bone'){on=true;op=.3}else if(u.sys==='skin'){on=true;op=.13}}
     m.visible=on&&op>0;M.transparent=op<1;M.opacity=op;M.depthWrite=op===1;m.renderOrder=op<1?2:0;
     M.color.copy(u.c);
     if(me)M.color.lerp(new THREE.Color('#ffd23f'),s.s==='bone'?.55:.62);else if(s&&!ghost)M.color.lerp(new THREE.Color('#6e4a48'),.42);
@@ -83,9 +85,9 @@ function labels(){if(!D||!ptMesh)return;const w=stage.clientWidth,h=stage.client
     const L=ptList.filter(([k])=>active?pts[k].m===active:over.has(k)).sort((a,b)=>(b[0]===sel)-(a[0]===sel));
     const seen={};
     for(const [k,p] of L){const q=pts[k],side=seen[k]=(seen[k]||0)+1;n.set(q.n[0]*(side===2||p.x<-1&&q.p[0]>1?-1:1),q.n[2],-q.n[1]);
-      if(n.dot(v.copy(cam.position).sub(p).normalize())<.12)continue;
+      const away=n.dot(v.copy(cam.position).sub(p).normalize())<.12;if(away&&!(k===sel&&side===1))continue;
       v.copy(p).project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;if(x<4||y<4||x>w-46||y>h-12||v.z>1)continue;
-      const t=zh?q.z:q.c,tw=zh?t.length*13+10:t.length*8+10;
+      const t=(zh?q.z:q.c)+(away?T(' (other side)','（在另一側）'):''),tw=zh?t.length*13+10:t.length*8+10;
       if(used.some(u=>x+8<u[0]+u[2]&&x+8+tw>u[0]&&Math.abs(y-u[1])<19))continue;used.push([x+8,y,tw]);
       out+=`<i style="transform:translate(${(x+8).toFixed(0)}px,${(y-9).toFixed(0)}px)${k===sel?';background:#ffd23f;color:#2a1014':''}">${t}</i>`;if(used.length>60)break}}
   lab.innerHTML=out}
@@ -104,38 +106,38 @@ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-dow
 
 /* ---------- sound ---------- */
 const au=new Audio(),clips={};let loading;
-const getClips=()=>loading||(loading=Promise.all(['audio-names.json','audio-points.json'].map(f=>fetch(f).then(r=>r.json()).then(a=>a.forEach(x=>clips[x.id]=x)))).catch(()=>{loading=null}));
+const getClips=()=>loading||(loading=Promise.all(['audio-names.json','audio-points.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>r.json()).then(a=>a.forEach(x=>clips[x.id]=x)))).catch(()=>{loading=null}));
 async function say(id,l){if(!clips[id])await getClips();const c=clips[id]&&clips[id][l];if(!c)return;au.src='data:audio/mpeg;base64,'+c;au.play().catch(()=>{})}
 const sayBtn=(id,l,t)=>`<button class="say" data-say="${id}" data-l="${l}">${ICON}${t}</button>`;
 
 /* ---------- panel ---------- */
 const chip=k=>{if(k[0]==='m'&&mers[k.slice(1)]){const m=mers[k.slice(1)];return `<button class="chip p" data-m="${m.c}">${T(m.e,m.z)}</button>`}
-  if(pts[k])return `<button class="chip p" data-id="${k}">${k} ${pts[k].z}</button>`;
+  if(pts[k])return `<button class="chip p" data-id="${k}">${k} ${T(pts[k].r,pts[k].z)}</button>`;
   const p=parts[k];return p?`<button class="chip" data-id="${k}">${zh?p.z.replace(/（.*/,''):p.e}</button>`:''};
 const chips=a=>`<div class="row">${a.map(chip).join('')}</div>`;
 const sec=(e,z,a)=>a&&a.length?`<h3>${T(e,z)}</h3>${chips(a)}`:'';
-function detail(){const d=$('#detail'),nm=$('#name'),E=$('#sayE'),Z=$('#sayZ');
+function detail(){$('#back').hidden=!(sel||mer);const d=$('#detail'),nm=$('#name'),E=$('#sayE'),Z=$('#sayZ');
   const p=parts[sel],q=pts[sel],m=mers[mer||(q&&q.m)];E.hidden=Z.hidden=!(p||q||mer);
   const set=(b,id,l,t)=>{b.innerHTML=ICON+t;b.dataset.say=id;b.dataset.l=l};
-  if(p){nm.innerHTML=`<b>${T(p.e,p.z)}</b><span>${T(p.z,p.e)}</span>`;set(E,p.id,'en','English');set(Z,p.id,'zh','中文');
+  if(p){nm.innerHTML=`<b>${T(p.e,p.z)}</b><span>${T('',p.e)}</span>`;set(E,p.id,'en',T('Hear English','聽英文'));set(Z,p.id,'zh',T('Hear Chinese','聽中文'));
     const rel=new Set(p.w);D.parts.forEach(o=>o.w.includes(p.id)&&rel.add(o.id));const opp=new Set(p.o);D.parts.forEach(o=>o.o.includes(p.id)&&opp.add(o.id));opp.forEach(x=>rel.delete(x));
-    d.innerHTML=`<h2>${p.e}</h2><p class="sub">${p.z}　${T(...SYS[p.s])}</p><dl><dt>${T('Where','位置')}</dt><dd>${T(p.a,p.za)}</dd><dt>${T('Job','功能')}</dt><dd>${T(p.d,p.zd)}</dd>${p.v?`<dt>${T('Nerve','神經')}</dt><dd>${T(p.v,p.zv)}</dd>`:''}</dl>
+    d.innerHTML=`<h2>${T(p.e,p.z)}</h2><p class="sub">${T('',p.e+'　')}${T(...SYS[p.s])}</p><dl><dt>${T('Where','位置')}</dt><dd>${T(p.a,p.za)}</dd><dt>${T('Job','功能')}</dt><dd>${T(p.d,p.zd)}</dd>${p.v?`<dt>${T('Nerve','神經')}</dt><dd>${T(p.v,p.zv)}</dd>`:''}</dl>
     ${(zh?p.zt:p.t)?`<div class="note">${T(p.t,p.zt)}</div>`:''}
     ${p.m?`<h3>${T('In Chinese medicine','中醫對應')}</h3><p>${T(mers[p.m].f,mers[p.m].zf)}</p>${chips(['m'+p.m])}`:''}
     ${sec(p.s==='muscle'?'Works with':'Connected to',p.s==='muscle'?'協同':'相關部位',[...rel])}${sec('Pulls against','拮抗',[...opp])}${sec('Acupoints over it','其上的穴位',p.x)}
     <p><a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.e.replace(/\(.*?\)/g,'')+' anatomy')}">${T('Photos and drawings on Wikimedia Commons','在 Wikimedia Commons 看照片與圖解')}</a></p>`}
-  else if(q){nm.innerHTML=`<b>${q.c} ${q.z}</b><span>${q.y}</span>`;E.hidden=true;set(Z,q.c,'zh','中文');
+  else if(q){nm.innerHTML=`<b>${q.c} ${T(q.r,q.z)}</b><span>${q.y}</span>`;E.hidden=true;set(Z,q.c,'zh',T('Hear Chinese','聽中文'));
     const i=+q.c.replace(/\D/g,'');
-    d.innerHTML=`<h2>${q.c} ${q.z}</h2><p class="sub">${q.y}　${T(m.e,m.z)}</p>${q.w.length?`<div class="warn">${q.w.map(w=>`<div>${T(w,WZ[w]||w)}</div>`).join('')}</div>`:''}
-    <dl><dt>${T('Where','定位')}</dt><dd>${zh?q.l:q.e+'<br><span class="sub">'+q.l+'</span>'}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):x).join('<br>')}</dd>`:''}</dl>
+    d.innerHTML=`<h2>${q.c} ${T(q.r,q.z)}</h2><p class="sub">${q.y}　${T(m.e,m.z)}</p>${q.w.length?`<div class="warn">${q.w.map(w=>`<div>${T(w,WZ[w]||w)}</div>`).join('')}</div>`:''}
+    <dl><dt>${T('Where','定位')}</dt><dd>${T(q.e,q.l)}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):x.replace(/ ?[\u4e00-\u9fff]+/g,'')).join('<br>')}</dd>`:''}</dl>
     ${q.k.length?`<h3>${T('Layers under this point, skin to deep','穴位下的層次，由淺到深')}</h3><div class="stack">${q.k.map((k,n)=>`<button data-id="${k}" style="background:${parts[k].s==='bone'?'#8a6f3f':`hsl(355 ${58-n*5}% ${42-n*5}%)`}">${T(parts[k].e,parts[k].z)}</button>`).join('')}</div>`:`<p class="sub">${T('Skin over thin tissue here; no large muscle in the model.','此處皮下組織薄，模型中沒有較大的肌肉。')}</p>`}
     ${sec('On the same meridian','同一經脈',[pts[q.m+(i-1)]&&q.m+(i-1),pts[q.m+(i+1)]&&q.m+(i+1),'m'+q.m].filter(Boolean))}`}
-  else if(mer){nm.innerHTML=`<b>${T(m.e,m.z)}</b><span>${T(m.z,m.e)}</span>`;set(E,'m'+m.c,'en','English');set(Z,'m'+m.c,'zh','中文');d.innerHTML=''}
+  else if(mer){nm.innerHTML=`<b>${T(m.e,m.z)}</b><span>${T('',m.e)}</span>`;set(E,'m'+m.c,'en',T('Hear English','聽英文'));set(Z,'m'+m.c,'zh',T('Hear Chinese','聽中文'));d.innerHTML=''}
   else{nm.innerHTML=`<span>${T('Tap any part or point','點選任何部位或穴位')}</span>`;d.innerHTML=''}
   merDetail()}
 function merDetail(){const m=mers[mer||(pts[sel]&&pts[sel].m)];const h=new Date().getHours(),now=D.meridians.slice(0,12).find(x=>{const s=+x.h.slice(0,2);return h===s||h===(s+1)%24});
   $('#clock').innerHTML=D.meridians.slice(0,12).map(x=>`<button data-m="${x.c}" class="${x===now?'now':''}" style="background:${x.col}" aria-label="${T(x.e,x.z)} ${x.h}"><span>${x.c}<br>${x.h.slice(0,2)}</span></button>`).join('');
-  $('#mdet').innerHTML=(m?`<h2>${m.e}</h2><p class="sub">${m.z}${m.h?'　'+m.h+T(' h',' 時'):''}</p><div class="row">${sayBtn('m'+m.c,'en','English')}${sayBtn('m'+m.c,'zh','中文')}</div>
+  $('#mdet').innerHTML=(m?`<h2>${T(m.e,m.z)}</h2><p class="sub">${T('',m.e+'　')}${m.h?m.h+T(' h',' 時'):''}</p><div class="row">${sayBtn('m'+m.c,'en',T('Hear English','聽英文'))}${sayBtn('m'+m.c,'zh',T('Hear Chinese','聽中文'))}</div>
    <dl><dt>${T('Path','循行')}</dt><dd>${T(m.path,m.zp)}</dd><dt>${T('Role','功能')}</dt><dd>${T(m.f,m.zf)}</dd><dt>${T('Phase','五行')}</dt><dd>${T(m.el==='Extra'?'Extraordinary vessel':m.el,EL[m.el][0])}</dd></dl>
    ${sec(m.h?'Paired with':'Partner','相表裡',['m'+m.pair])}
    ${D.parts.filter(p=>p.m===m.c).length?sec('Western organs linked to it','對應的西醫器官',D.parts.filter(p=>p.m===m.c).map(p=>p.id)):''}
@@ -145,30 +147,31 @@ function pick(id,speak){if(mers[id.slice(1)]&&id[0]==='m')return trace(id.slice(
   const p=parts[id],q=pts[id];
   if(p){if(show.skin){show.skin=false;layers()}const b=p.b,c=V([(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2]),side=p.az%180===90;
     goTo(c,Math.max(260,fit((side?b[4]-b[1]:b[3]-b[0])+60,b[5]-b[2]+110)*1.12),p.az)}
-  else{const n=q.n,az=Math.atan2(n[0],-n[1])*180/Math.PI,ph=Math.min(2.7,Math.max(.35,Math.acos(Math.max(-1,Math.min(1,n[2])))));goTo(V(q.p),620,Math.hypot(n[0],n[1])<.2?0:az,ph)}
+  else{if(!show.points){show.points=true;layers()}goTo(V(q.p),620,q.v[0],q.v[1]*Math.PI/180)}
   paint();if(speak)say(id,q||zh?'zh':'en');try{history.replaceState(null,'','#'+id.replace(/_/g,'-'))}catch{}}
+function refocus(){const id=sel,m=mer;if(id)pick(id);else if(m)trace(m)}
 function trace(m,speak){mer=m;sel=null;show.points=show.skin=true;layers();detail();const f={BL:180,DU:180,SI:180,TE:150,GB:80,LI:35,LR:0};whole(f[m]??0);paint();if(speak)say('m'+m,zh?'zh':'en')}
 function tab(t,keep){$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['find','mer','care','myst'].forEach(x=>$('#'+x).hidden=x!==t);if(!keep)$('#body').scrollTop=0}
-function layers(){$('#layers').innerHTML=['skin','muscle','bone','organ','nerve','vessel','tissue','points'].map(k=>`<button class="chip" data-layer="${k}" aria-pressed="${show[k]}">${T(...SYS[k])}</button>`).join('')}
+function layers(){$('#layers').innerHTML=['skin','muscle','bone','organ','nerve','vessel','tissue','points'].map(k=>`<button data-layer="${k}" aria-pressed="${show[k]}">${T({nerve:"Nerves",tissue:"Ligaments",points:"Points"}[k]||SYS[k][0],SYS[k][1])}</button>`).join('')}
 function search(){const s=$('#q').value.trim().toLowerCase().replace(/\s+/g,' ');const n=s.replace(/ /g,''),plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ /g,'').toLowerCase();
   const A=D.parts.filter(p=>!s||(p.e+p.z+SYS[p.s].join('')).toLowerCase().includes(s)),B=s?D.points.filter(p=>p.c.toLowerCase()===n||p.c.toLowerCase().startsWith(n)&&n.length>1||p.z.includes(n)||n.length>2&&plain(p.y).includes(n)):[];
   const row=(id,a,b,c)=>`<button data-id="${id}"><i class="dot" style="background:${c}"></i><span>${a}</span><span class="sub">${b}</span></button>`;
-  const P=B.slice(0,70).map(p=>row(p.c,p.c+' '+p.z,p.y,mers[p.m].col)).join('');
-  let Q='';for(const k of['muscle','bone','organ','nerve','vessel','tissue']){const a=A.filter(p=>p.s===k);if(a.length)Q+=`<h3>${T(...SYS[k])} (${a.length})</h3>`+a.map(p=>row(p.id,T(p.e,p.z),T(p.z,p.e),'#'+color(p).getHexString())).join('')}
-  $('#res').innerHTML=(P+Q)||`<p>${T('Nothing found. Try a shorter word, a code such as LI4, or a Chinese name.','找不到，請試較短的詞、代號（如 LI4）或中文名稱。')}</p>`}
-function mystery(){$('#myst').innerHTML=MYSTERIES.map(m=>`<article><h3>${T(m.e,m.z)}${zh?'':` <span class="sub">${m.z}</span>`}</h3><div class="two"><p><b>${T('Old idea','古人的說法')}</b><br>${T(m.o,m.oz)}</p><p><b>${T('What science sees','科學怎麼看')}</b><br>${T(m.n,m.nz)}</p></div><p><b>${T('Where they meet:','兩者的交會：')}</b> ${T(m.v,m.vz)}</p>${chips(m.g.split(','))}</article>`).join('')
-  +`<article><h3>${T('Eight misprints on a common wall chart','常見掛圖上的八處誤植')}</h3><p>${T('One printed table of points (常用體穴參考表) gives these locations. They differ from the WHO standard.','一張印刷的《常用體穴參考表》有以下位置與世界衛生組織標準不同。')}</p><table><tr><th>${T('Point','穴位')}</th><th>${T('Chart says','掛圖寫')}</th><th>${T('Standard','標準')}</th></tr>${CHART.map(c=>`<tr><td><button class="chip p" data-id="${c[0]}">${c[0]} ${c[1]}</button></td><td>${T(c[2],c[3])}</td><td><b>${T(c[4],c[5])}</b></td></tr>`).join('')}</table></article>`}
-function lang(){document.documentElement.lang=zh?'zh-Hant':'en';$('#lang').textContent=zh?'English':'中文';if(!D)return;layers();detail();search();mystery();$$('[data-go]').forEach(e=>e.innerHTML=e.dataset.go.split(',').map(chip).join(''));draw()}
+  const P=B.slice(0,70).map(p=>row(p.c,p.c+' '+T(p.r,p.z),p.y,mers[p.m].col)).join('');
+  let Q='';for(const k of['muscle','bone','organ','nerve','vessel','tissue']){const a=A.filter(p=>p.s===k);if(a.length)Q+=`<h3>${T(...SYS[k])} (${a.length})</h3>`+a.map(p=>row(p.id,T(p.e,p.z),T('',p.e),'#'+color(p).getHexString())).join('')}
+  $('#res').innerHTML=(P+Q)||`<p>${T('Nothing found. Try a shorter word, a code such as LI4.','找不到，請試較短的詞、代號（如 LI4）或中文名稱。')}</p>`}
+function mystery(){$('#myst').innerHTML=MYSTERIES.map(m=>`<article><h3>${T(m.e,m.z)}</h3><div class="two"><p><b>${T('Old idea','古人的說法')}</b><br>${T(m.o,m.oz)}</p><p><b>${T('What science sees','科學怎麼看')}</b><br>${T(m.n,m.nz)}</p></div><p><b>${T('Where they meet:','兩者的交會：')}</b> ${T(m.v,m.vz)}</p>${chips(m.g.split(','))}</article>`).join('')
+  +`<article><h3>${T('Eight misprints on a common wall chart','常見掛圖上的八處誤植')}</h3><p>${T('One printed table of common body points gives these locations. They differ from the WHO standard.','一張印刷的《常用體穴參考表》有以下位置與世界衛生組織標準不同。')}</p><table><tr><th>${T('Point','穴位')}</th><th>${T('Chart says','掛圖寫')}</th><th>${T('Standard','標準')}</th></tr>${CHART.map(c=>`<tr><td><button class="chip p" data-id="${c[0]}">${c[0]} ${T(pts[c[0]].r,c[1])}</button></td><td>${T(c[2],c[3])}</td><td><b>${T(c[4],c[5])}</b></td></tr>`).join('')}</table></article>`}
+function lang(){$('#q').placeholder=T('soleus, heart, ST36, zusanli','比目魚肌、心、ST36、足三里');document.documentElement.lang=zh?'zh-Hant':'en';$('#lang').innerHTML=`<span class="${zh?'':'on'}">English</span><span class="${zh?'on':''}">中文</span>`;$('#lang').setAttribute('aria-label',T('Page language: English. Switch to Chinese','頁面語言：中文，切換為英文'));if(!D)return;layers();detail();search();mystery();$$('[data-go]').forEach(e=>e.innerHTML=e.dataset.go.split(',').map(chip).join(''));draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.say)say(d.say,d.l);else if(b.id==='lang'){zh=!zh;try{localStorage.setItem('hbo-lang',zh?'zh':'en')}catch{}lang()}
   else if(d.t)tab(d.t);else if(d.v)d.v==='all'?(sel=mer=null,detail(),paint(),whole(0)):goTo(ctl.target.clone(),cam.position.distanceTo(ctl.target),+d.v);
-  else if(!D)return;else if(d.layer){show[d.layer]=!show[d.layer];if(d.layer==='skin'&&show.skin&&parts[sel]){sel=null;detail()}layers();paint()}
+  else if(!D)return;else if(b.id==='back')refocus();else if(d.layer){show[d.layer]=!show[d.layer];if(d.layer==='skin'&&show.skin&&parts[sel]){sel=null;detail()}layers();paint()}
   else if(d.id)pick(d.id,1);else if(d.m){tab('mer');trace(d.m,1)}});
 $('#q').addEventListener('input',()=>D&&search());
 
 /* ---------- loading ---------- */
-const SIZE={"atlas.json": 186889, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 1433717};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
-async function get(f){const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
+const SIZE={"atlas.json": 196728, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 1433717};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
+async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
   return JSON.parse(await new Blob(ch).text())}
 (async()=>{lang();size();cam.position.set(0,0,4200);try{
   D=await get('atlas.json');D.parts.forEach(p=>parts[p.id]=p);D.points.forEach(p=>pts[p.c]=p);D.meridians.forEach(m=>mers[m.c]=m);lang();

@@ -8,13 +8,13 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans","Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans","Noto Sans TC",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow:hidden}
 button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--jade);outline-offset:2px}
 a{color:var(--red)}h1,h2,h3{line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
 html[lang=en] .zh,html[lang=zh-Hant] .en{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{display:grid;height:100%;grid-template:"stage" 47% "panel" minmax(0,1fr)/minmax(0,1fr)}
+.app{display:grid;height:100%;grid-template:"stage" 52% "panel" minmax(0,1fr)/minmax(0,1fr)}
 @media(min-width:680px){.app{grid-template:"stage panel" minmax(0,1fr)/minmax(0,1.15fr) minmax(330px,1fr)}}
 </style></head><body><div class="app">
 <style>
@@ -27,24 +27,28 @@ html[lang=en] .zh,html[lang=zh-Hant] .en{display:none}
 .say{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:22px;background:#fdeeea;color:#8d1622;font-weight:700;white-space:nowrap}
 .say svg{width:18px;height:18px;fill:currentColor}
 #views{position:absolute;top:10px;right:10px;display:grid;gap:6px}
-#views button{min-width:52px;min-height:44px;border-radius:10px;background:#2a1014b8;color:#fdeeea;padding:0 10px;font-size:15px}
+#views button{min-width:52px;min-height:40px;border-radius:10px;background:#2a1014b8;color:#fdeeea;padding:0 10px;font-size:15px}
+#layers{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:3px;max-height:calc(100% - 84px)}
+#layers button{flex:1 1 40px;min-height:27px;padding:0 10px;border-radius:9px;background:#2a1014b8;color:#d9b9b5;font-size:15px;line-height:1.1;text-align:start}
+#layers button[aria-pressed=true]{background:#fdeeea;color:#2a1014;font-weight:700}
+#views #back{background:#ffd23f;color:#2a1014;font-weight:700}
 #lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#lab i{position:absolute;left:0;top:0;font:700 13px/1 "Alegreya Sans",sans-serif;font-style:normal;color:#fff;background:#2a1014c4;padding:3px 5px;border-radius:5px;white-space:nowrap}
-#load{position:absolute;left:12px;top:12px;font-size:15px;background:#2a1014c4;padding:6px 10px;border-radius:8px}
+#lab i{position:absolute;left:0;top:0;font:700 13px/1 "Alegreya Sans",sans-serif;font-style:normal;font-variant-numeric:lining-nums;color:#fff;background:#2a1014c4;padding:3px 5px;border-radius:5px;white-space:nowrap}
+#load{position:absolute;left:50%;top:12px;transform:translateX(-50%);white-space:nowrap;font-size:15px;background:#2a1014c4;padding:6px 10px;border-radius:8px}
 </style>
 <section id="stage" aria-label="3D body"><div id="lab"></div><div id="load"><span class="en">Loading the body</span><span class="zh">載入人體</span> <b id="pct">0%</b></div>
-<div id="views"><button data-v="0"><span class="en">Front</span><span class="zh">正面</span></button><button data-v="180"><span class="en">Back</span><span class="zh">背面</span></button><button data-v="90"><span class="en">Side</span><span class="zh">側面</span></button><button data-v="all"><span class="en">Whole</span><span class="zh">全身</span></button></div>
-<div id="tag"><div id="name"></div><div style="display:flex;gap:6px"><button class="say" id="sayE" hidden></button><button class="say" id="sayZ" hidden></button></div></div></section>
+<div id="layers" role="group" aria-label="Layers"></div>
+<div id="views"><button data-v="0"><span class="en">Front</span><span class="zh">正面</span></button><button data-v="180"><span class="en">Back</span><span class="zh">背面</span></button><button data-v="90"><span class="en">Side</span><span class="zh">側面</span></button><button data-v="all"><span class="en">Whole</span><span class="zh">全身</span></button><button id="back" hidden><span class="en">Find it</span><span class="zh">找回</span></button></div>
+<div id="tag"><div id="name"></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="say" id="sayE" hidden></button><button class="say" id="sayZ" hidden></button></div></div></section>
 <style>
 #panel{grid-area:panel;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
-header h1{font-size:21px;flex:1}
-#lang{min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;font-weight:700}
+header h1{font-size:20px;flex:1}
+#lang{flex:none;display:flex;min-height:44px;padding:3px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;font-weight:700}#lang span{display:grid;place-content:center;padding:0 9px;border-radius:8px;color:var(--soft)}#lang .on{background:var(--red);color:var(--bg)}
 nav{display:flex;gap:4px;padding:6px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 nav button{flex:none;min-height:44px;padding:0 10px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
 #body{flex:1;overflow-y:auto;padding:14px 16px 40px}
-#layers{display:flex;gap:6px;margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}#layers .chip{flex:none}
 .chip{min-height:44px;padding:4px 13px;border-radius:22px;background:var(--tint);text-align:start;font-weight:500;line-height:1.15}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chip.p{color:var(--jade);font-weight:700}
@@ -70,18 +74,18 @@ article ul{margin:6px 0;padding-inline-start:20px;max-width:64ch}li{margin:3px 0
 table{border-collapse:collapse;width:100%}td,th{text-align:start;vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
 footer{margin-top:26px;font-size:15px;color:var(--soft)}
 </style>
-<section id="panel"><header><h1><span class="en">Human_<wbr>Body_<wbr>Organizations</span><span class="zh">人體組織圖譜</span></h1><button id="lang">中文</button></header>
+<section id="panel"><header><h1><span class="en">Human_<wbr>Body_<wbr>Organizations</span><span class="zh">人體組織圖譜</span></h1><button id="lang"><span class="on">English</span><span>中文</span></button></header>
 <nav role="tablist"><button role="tab" data-t="find" aria-selected="true"><span class="en">Body</span><span class="zh">人體</span></button><button role="tab" data-t="mer"><span class="en">Meridians</span><span class="zh">經絡</span></button><button role="tab" data-t="care"><span class="en">Cupping &amp; injuries</span><span class="zh">拔罐與傷害</span></button><button role="tab" data-t="myst"><span class="en">Mysteries</span><span class="zh">奧祕</span></button></nav>
 <div id="body">
-<div id="find"><div id="layers" role="group" aria-label="Layers"></div><div id="detail"></div>
-<h3><label for="q"><span class="en">Find a part or a point</span><span class="zh">搜尋部位或穴位</span></label></h3><input id="q" type="search" autocomplete="off" placeholder="soleus, 比目魚肌, ST36, 足三里"><div id="res" class="list"></div></div>
-<div id="mer" hidden><p class="en">Each meridian has a two-hour watch (子午流注). The tall bar is the one on duty now. Tap to trace it on the body.</p><p class="zh">每條經脈各值兩小時（子午流注），較高的一格是現在當令的經脈，點一下即可在身上循行。</p><div id="clock"></div><div id="mdet"></div></div>
+<div id="find"><div id="detail"></div>
+<h3><label for="q"><span class="en">Find a part or a point</span><span class="zh">搜尋部位或穴位</span></label></h3><input id="q" type="search" autocomplete="off" placeholder="soleus, heart, ST36, zusanli"><div id="res" class="list"></div></div>
+<div id="mer" hidden><p class="en">Each meridian has a two-hour watch. The tall bar is the one on duty now. Tap to trace it on the body.</p><p class="zh">每條經脈各值兩小時（子午流注），較高的一格是現在當令的經脈，點一下即可在身上循行。</p><div id="clock"></div><div id="mdet"></div></div>
 <div id="care" hidden>
 <div class="warn en">For learning, not a diagnosis. Sudden breathlessness, chest pain, coughing blood, a swollen hot calf, or a hernia lump that turns hard and painful needs emergency care (119 in Taiwan).</div>
 <div class="warn zh">僅供學習，不能代替診斷。突然呼吸困難、胸痛、咳血、小腿腫熱，或疝氣腫塊變硬變痛，請立即就醫（台灣撥 119）。</div>
 <article><h3><span class="en">Cupping</span><span class="zh">拔罐</span></h3>
-<div class="en"><p>A cup draws skin and muscle upward by suction, made with a flame, a pump or a soft silicone cup. It is a close cousin of moxibustion (艾灸), which uses heat from burning mugwort. Many practitioners use both.</p>
-<div class="two"><p><b>Fixed 留罐</b><br>Cup left in place, usually 5 to 10 minutes.</p><p><b>Sliding 走罐</b><br>Oiled skin, cup glides along a long muscle.</p><p><b>Flash 閃罐</b><br>Quick on and off, light stimulation.</p><p><b>Wet 刺絡拔罐</b><br>Breaks the skin. Infection risk: licensed, sterile settings only.</p></div>
+<div class="en"><p>A cup draws skin and muscle upward by suction, made with a flame, a pump or a soft silicone cup. It is a close cousin of moxibustion, which uses heat from burning mugwort. Many practitioners use both.</p>
+<div class="two"><p><b>Fixed</b><br>Cup left in place, usually 5 to 10 minutes.</p><p><b>Sliding</b><br>Oiled skin, cup glides along a long muscle.</p><p><b>Flash</b><br>Quick on and off, light stimulation.</p><p><b>Wet</b><br>Breaks the skin. Infection risk: licensed, sterile settings only.</p></div>
 <p><b>Broad, fleshy muscles suit it best:</b></p></div>
 <div class="zh"><p>利用火、抽氣或矽膠罐產生負壓，把皮膚與肌肉向上吸起。它與艾灸是近親：艾灸用艾草燃燒的溫熱，拔罐用負壓，許多人兩者並用。</p>
 <div class="two"><p><b>留罐</b><br>罐留在原處，通常 5 至 10 分鐘。</p><p><b>走罐</b><br>皮膚塗油，沿長條肌肉滑動。</p><p><b>閃罐</b><br>快速吸上即取下，刺激較輕。</p><p><b>刺絡拔罐</b><br>會刺破皮膚，有感染風險，只能由合格人員在無菌條件下進行。</p></div>
@@ -112,14 +116,14 @@ footer{margin-top:26px;font-size:15px;color:var(--soft)}
 <div class="en"><p>Usually the lower end of the fibula, the tibia or both. Weeks without load shrink the calf and dull the sense of balance, which invites the next fall.</p><ul><li>Start loading only when the surgeon says the bone is ready.</li><li>Then rebuild in order: ankle movement, calf strength, standing on one leg beside a table.</li><li>Lasting swelling, numb toes or a hot red wound needs a check.</li></ul></div>
 <div class="zh"><p>多為腓骨或脛骨下端，或兩者同時骨折。數週不負重會使小腿萎縮、平衡感變差，容易再次跌倒。</p><ul><li>醫師確認骨頭可以承重後才開始負重。</li><li>依序恢復：腳踝活動、小腿肌力、扶桌單腳站。</li><li>持續腫脹、腳趾麻木或傷口紅熱，需要回診。</li></ul></div></article>
 <article><h3><span class="en">Osteoporosis</span><span class="zh">骨質疏鬆</span></h3><div class="row" data-go="femur,lumbar,thoracic,radius,gluteus_medius,BL23,GB39"></div>
-<div class="en"><p>Bone is living tissue and grows stronger under load. After menopause it is lost faster. Bone lost in pregnancy and breastfeeding usually returns, so menopause, inactivity and family history tend to matter more. It gives no warning until something breaks: hip, spine or wrist.</p><ul><li><b>Helps:</b> a bone density scan (DXA), walking and strength work, balance training, enough calcium, vitamin D and protein, and medicine when prescribed.</li><li><b>Avoid forceful manipulation (整骨).</b> In a Hong Kong review of 960,140 sessions, serious harm was rare, but <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9870863/">both serious cases were rib fractures in women over 60 with osteoporosis</a>.</li><li><b>TCM view:</b> the Kidney governs bone (腎主骨); GB39 is the influential point of marrow. Use these beside medical care, not in place of it.</li></ul></div>
+<div class="en"><p>Bone is living tissue and grows stronger under load. After menopause it is lost faster. Bone lost in pregnancy and breastfeeding usually returns, so menopause, inactivity and family history tend to matter more. It gives no warning until something breaks: hip, spine or wrist.</p><ul><li><b>Helps:</b> a bone density scan (DXA), walking and strength work, balance training, enough calcium, vitamin D and protein, and medicine when prescribed.</li><li><b>Avoid forceful manipulation.</b> In a Hong Kong review of 960,140 sessions, serious harm was rare, but <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9870863/">both serious cases were rib fractures in women over 60 with osteoporosis</a>.</li><li><b>TCM view:</b> the Kidney governs bone; GB39 is the influential point of marrow. Use these beside medical care, not in place of it.</li></ul></div>
 <div class="zh"><p>骨是活的組織，承受負荷會變強壯，停經後流失加快。懷孕與哺乳流失的骨質通常會恢復，停經、缺乏運動與家族史的影響往往更大。它沒有預警，直到髖部、脊椎或手腕骨折才發現。</p><ul><li><b>有幫助：</b>骨密度檢查（DXA）、步行與肌力訓練、平衡訓練，足夠的鈣、維生素 D 與蛋白質，以及醫師開立的藥物。</li><li><b>避免用力整骨。</b>香港一項涵蓋 960,140 次治療的研究顯示嚴重傷害很少見，但<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9870863/">兩個嚴重案例都是 60 歲以上骨質疏鬆女性的肋骨骨折</a>。</li><li><b>中醫觀點：</b>腎主骨，懸鐘 GB39 為髓會。可與醫療並行，不可取代醫療。</li></ul></div></article>
 <article><h3><span class="en">Inguinal hernia</span><span class="zh">腹股溝疝氣</span></h3><div class="row" data-go="inguinal_ligament,spermatic,external_oblique,internal_oblique,transversus_abdominis,adductors,SP12,LR12"></div>
 <div class="en"><p>The inguinal canal is a slanted tunnel through three muscle layers, left behind when the testes descended. Bowel or fat can push through it. Tap the parts above from outside to inside to see the layers.</p><ul><li><b>After repair:</b> the wall is usually strengthened with mesh. Return to lifting, cycling and running in steps, at the pace your surgeon sets.</li><li><b>Before moxa, cupping or needles near the scar:</b> ask the surgeon.</li><li><b>Emergency:</b> a lump that turns hard, painful or cannot be pushed back, or groin pain with vomiting.</li></ul></div>
 <div class="zh"><p>腹股溝管是斜穿三層腹肌的隧道，為睪丸下降時留下的通路，腸或脂肪可能由此突出。依序點選上方部位，可由外到內看清各層。</p><ul><li><b>修補後：</b>通常以網片加強腹壁。提重物、騎車、跑步要依外科醫師的進度逐步恢復。</li><li><b>疤痕附近</b>要艾灸、拔罐或針刺前，先問過外科醫師。</li><li><b>急症：</b>腫塊變硬、疼痛、推不回去，或鼠蹊痛合併嘔吐。</li></ul></div></article>
 </div>
 <div id="myst" hidden></div>
-<footer><p class="en">3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified here, and shared under the same licence. It shows one adult man; bodies differ. Point locations follow the <a href="https://medbox.org/dl/627a4de115110145a1723f64">WHO standard</a> descriptions, placed by proportional measurement. They are for learning, not for guiding a needle.</p><p class="zh">3D 解剖模型：BodyParts3D，© 日本生命科學統合資料庫中心，採用 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC 姓名標示-相同方式分享 2.1 日本</a>授權，本頁已簡化並以相同條款分享。模型為一名成年男性，每個人的身體不同。穴位依<a href="https://medbox.org/dl/627a4de115110145a1723f64">世界衛生組織標準</a>描述，以骨度法定位，供學習之用，不可作為下針依據。</p></footer>
+<footer><p><span class="en">Version</span><span class="zh">版本</span> 2026-12-25 F</p><p class="en">3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified here, and shared under the same licence. It shows one adult man; bodies differ. Point locations follow the <a href="https://medbox.org/dl/627a4de115110145a1723f64">WHO standard</a> descriptions, placed by proportional measurement. They are for learning, not for guiding a needle.</p><p class="zh">3D 解剖模型：BodyParts3D，© 日本生命科學統合資料庫中心，採用 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC 姓名標示-相同方式分享 2.1 日本</a>授權，本頁已簡化並以相同條款分享。模型為一名成年男性，每個人的身體不同。穴位依<a href="https://medbox.org/dl/627a4de115110145a1723f64">世界衛生組織標準</a>描述，以骨度法定位，供學習之用，不可作為下針依據。</p></footer>
 </div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>

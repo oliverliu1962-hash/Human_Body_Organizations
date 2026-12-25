@@ -25,7 +25,7 @@ const MYSTERIES=[
  n:'Research on the "gut–lung axis" finds that gut bacteria influence immune reactions in the lung.',nz:'「腸肺軸」研究發現腸道菌會影響肺部的免疫反應。',
  v:'A real link, but the gut talks to many organs, not only the lung.',vz:'確有聯繫，但腸道與許多器官都有往來，不只是肺。'},
 {e:'The belly brain',z:'丹田與腸腦',g:'RN4,RN6,small_intestine,diaphragm',
- o:'The lower field of elixir (下丹田), below the navel, is where breath and power gather.',oz:'下丹田在臍下，是氣息與力量匯聚之處。',
+ o:'The lower field of elixir, below the navel, is where breath and power gather.',oz:'下丹田在臍下，是氣息與力量匯聚之處。',
  n:'The gut wall holds more than 100 million nerve cells. Slow belly breathing calms the heart through the vagus nerve. The body’s centre of mass is also near here.',nz:'腸壁含有一億個以上的神經細胞，緩慢的腹式呼吸經迷走神經使心跳平緩，人體重心也在這附近。',
  v:'The training effect of slow breathing is well supported. A physical "field" is not.',vz:'緩慢呼吸的效果有充分根據，實體的「丹田」則沒有。'},
 {e:'Heart houses the spirit',z:'心藏神',g:'heart,brain,HT7,amygdala',
@@ -37,7 +37,7 @@ const MYSTERIES=[
  n:'Deep nerve fibres in muscle and tissue wrapping around the needle can explain the feeling. For pain, acupuncture <a href="https://nccih.nih.gov/health/acupuncture">performs about as well as anti-inflammatory drugs</a> in some studies, while its lead over sham needling is smaller.',nz:'肌肉深層的神經纖維與組織纏繞針身可以解釋這種感覺。在止痛方面，部分研究顯示針灸<a href="https://nccih.nih.gov/health/acupuncture">效果與消炎止痛藥相當</a>，但與假針灸相比差距較小。',
  v:'A real sensation. How much the exact point matters is still open.',vz:'感覺是真的，穴位要多精準仍無定論。'},
 {e:'The third eye',z:'上丹田與松果體',g:'pineal,DU20,hypothalamus',
- o:'The upper field of elixir (上丹田), seat of clear awareness.',oz:'上丹田，清明意識之所在。',
+ o:'The upper field of elixir, seat of clear awareness.',oz:'上丹田，清明意識之所在。',
  n:'The pineal gland sits at the centre of the brain and turns darkness into melatonin. In some reptiles a related organ really senses light.',nz:'松果體位於腦的正中，把黑暗轉成褪黑激素。某些爬蟲類的相關器官真的能感光。',
  v:'Beautiful parallel, no evidence of a spiritual sense.',vz:'美麗的對照，但沒有證據顯示它有靈性感知。'}];
 // Location errors found on the printed chart (常用體穴參考表), compared with the WHO standard
