@@ -22,7 +22,7 @@ html[lang=en] .zh,html[lang=zh-Hant] .en{display:none}
 #stage canvas{display:block;width:100%;height:100%}
 .say{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:22px;background:#fdeeea;color:#8d1622;font-weight:700;white-space:nowrap}
 .say svg{width:18px;height:18px;fill:currentColor}
-#views{position:absolute;top:10px;right:10px;display:grid;gap:6px}
+#views{position:absolute;top:10px;right:10px;display:grid;justify-items:end;gap:6px}
 #views button{min-width:52px;min-height:40px;border-radius:10px;background:#2a1014b8;color:#fdeeea;padding:0 10px;font-size:15px}
 #layers{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:3px;max-height:calc(100% - 84px)}
 #layers button{flex:1 1 40px;min-height:27px;padding:0 10px;border-radius:9px;background:#2a1014b8;color:#d9b9b5;font-size:15px;line-height:1.1;text-align:start}
@@ -34,7 +34,7 @@ html[lang=en] .zh,html[lang=zh-Hant] .en{display:none}
 </style>
 <section id="stage" aria-label="3D body"><div id="lab"></div><div id="load"><span class="en">Loading the body</span><span class="zh">載入人體</span> <b id="pct">0%</b></div>
 <div id="layers" role="group" aria-label="Layers"></div>
-<div id="views"><button data-v="0"><span class="en">Front</span><span class="zh">正面</span></button><button data-v="180"><span class="en">Back</span><span class="zh">背面</span></button><button data-v="90"><span class="en">Side</span><span class="zh">側面</span></button><button id="back" hidden><span class="en">Find it</span><span class="zh">找回</span></button></div></section>
+<div id="views"><button data-v="0"><span class="en">Front</span><span class="zh">正面</span></button><button data-v="180"><span class="en">Back</span><span class="zh">背面</span></button><button data-v="90"><span class="en">Side</span><span class="zh">側面</span></button><button id="back" hidden><span class="en">Reset view</span><span class="zh">回到原位</span></button></div></section>
 <style>
 #panel{grid-area:panel;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
@@ -128,7 +128,7 @@ footer{margin-top:26px;font-size:15px;color:var(--soft)}
 <div class="zh"><p>腹股溝管是斜穿三層腹肌的隧道，為睪丸下降時留下的通路，腸或脂肪可能由此突出。依序點選上方部位，可由外到內看清各層。</p><ul><li><b>修補後：</b>通常以網片加強腹壁。提重物、騎車、跑步要依外科醫師的進度逐步恢復。</li><li><b>疤痕附近</b>要艾灸、拔罐或針刺前，先問過外科醫師。</li><li><b>急症：</b>腫塊變硬、疼痛、推不回去，或鼠蹊痛合併嘔吐。</li></ul></div></div></details>
 </div>
 <div id="myst" hidden><h2><span class="en">Mysteries</span><span class="zh">奧祕</span></h2><p class="sub en">Choose one topic: the old idea beside what science sees.</p><p class="sub zh">請選一個主題，對照古人的說法與科學的看法。</p><div id="mlist"></div></div>
-<footer><details><summary><span class="en">About and sources</span><span class="zh">關於與資料來源</span></summary><div><p class="en">3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified here, and shared under the same licence. It shows one adult man; bodies differ. Point locations follow the <a href="https://medbox.org/dl/627a4de115110145a1723f64">WHO standard</a> descriptions, placed by proportional measurement. They are for learning, not for guiding a needle.</p><p class="zh">3D 解剖模型：BodyParts3D，© 日本生命科學統合資料庫中心，採用 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC 姓名標示-相同方式分享 2.1 日本</a>授權，本頁已簡化並以相同條款分享。模型為一名成年男性，每個人的身體不同。穴位依<a href="https://medbox.org/dl/627a4de115110145a1723f64">世界衛生組織標準</a>描述，以骨度法定位，供學習之用，不可作為下針依據。</p></div></details><p><span class="en">Version</span><span class="zh">版本</span> 2026-12-25 I</p></footer>
+<footer><details><summary><span class="en">About and sources</span><span class="zh">關於與資料來源</span></summary><div><p class="en">3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified here, and shared under the same licence. It shows one adult man; bodies differ. Point locations follow the <a href="https://medbox.org/dl/627a4de115110145a1723f64">WHO standard</a> descriptions, placed by proportional measurement. They are for learning, not for guiding a needle.</p><p class="zh">3D 解剖模型：BodyParts3D，© 日本生命科學統合資料庫中心，採用 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC 姓名標示-相同方式分享 2.1 日本</a>授權，本頁已簡化並以相同條款分享。模型為一名成年男性，每個人的身體不同。穴位依<a href="https://medbox.org/dl/627a4de115110145a1723f64">世界衛生組織標準</a>描述，以骨度法定位，供學習之用，不可作為下針依據。</p></div></details><p><span class="en">Version</span><span class="zh">版本</span> 2026-12-25 J</p></footer>
 </div></section></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>

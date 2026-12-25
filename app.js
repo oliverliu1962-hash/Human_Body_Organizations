@@ -23,6 +23,8 @@ const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=false;ctl.
 const V=p=>new THREE.Vector3(p[0],p[2]-820,-p[1]-90);          // data (x, y front-, z up) -> scene
 const mesh={},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let dirty=true,fly=null;const draw=()=>{dirty=true};ctl.addEventListener('change',draw);
+// the reset button appears only once the reader has moved the picture
+let hand=false;const moved=on=>{$('#back').hidden=!on};ctl.addEventListener('start',()=>{hand=true});ctl.addEventListener('end',()=>{hand=false});ctl.addEventListener('change',()=>{if(hand)moved(true)});
 function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}
 const sizeWatch=new ResizeObserver(size);sizeWatch.observe(stage);
 (function loop(t){requestAnimationFrame(loop);
@@ -164,14 +166,14 @@ function render(){sel=at.sel||null;mer=at.mer||null;if(!D)return;const t=at.t,re
   $('.app').classList.toggle('read',read);
   const u=above(),deepIn=inside(at);$('nav').hidden=deepIn;$('#bar').hidden=!deepIn;$('#up').hidden=!inside(u)&&u.t==='find';$('#upname').textContent=nameOf(u);
   for(const k of['care','myst']){const box=$('#'+k),one=k===t&&at.top!=null;box.classList.toggle('solo',one);$$('#'+k+' details.big').forEach((d,i)=>{d.hidden=one&&i!==at.top;d.open=one&&i===at.top})}
-  $('#layers').hidden=t!=='find'||deepIn;$('#back').hidden=!deep;
+  $('#layers').hidden=t!=='find'||deepIn;
   $('#layers').innerHTML=SUBS.map(k=>`<button data-sub="${k}" aria-pressed="${at.sub===k}">${T({nerve:'Nerves',tissue:'Ligaments',points:'Points'}[k]||SYS[k][0],SYS[k][1])}</button>`).join('');
   $('#home').hidden=t!=='find'||deep||!!at.sub;
   $('#detail').innerHTML=t!=='find'?'':sel?parts[sel]?partHtml(parts[sel]):pointHtml(pts[sel]):at.sub?listHtml(at.sub):'';
   $('#mer').innerHTML=t!=='mer'?'':mer?merHtml(mers[mer]):merList();
   $('footer').hidden=deepIn;paint()}
 const FRONT={BL:180,DU:180,SI:180,TE:150,GB:80,LI:35};
-function aim(){const p=parts[sel],q=pts[sel];
+function aim(){moved(false);const p=parts[sel],q=pts[sel];
   if(p){const b=p.b,c=V([(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2]),side=p.az%180===90;goTo(c,Math.max(260,fit((side?b[4]-b[1]:b[3]-b[0])+60,b[5]-b[2]+110)*1.12),p.az)}
   else if(q)goTo(V(q.p),620,q.v[0],q.v[1]*Math.PI/180);
   else if(mer)whole(FRONT[mer]||0);
@@ -194,7 +196,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.say)say(d.say,d.l);else if(b.id==='lang'){zh=!zh;try{localStorage.setItem('hbo-lang',zh?'zh':'en')}catch{}lang()}
   else if(!D)return;
   else if(d.t)go({t:d.t},{fresh:1});else if(b.id==='main'){$('#q').value='';search();go({},{fresh:1})}else if(b.id==='up')up();else if(d.sub)go({sub:d.sub},{fresh:1});
-  else if(d.v)goTo(ctl.target.clone(),cam.position.distanceTo(ctl.target),+d.v);else if(b.id==='back')aim();
+  else if(d.v){goTo(ctl.target.clone(),cam.position.distanceTo(ctl.target),+d.v);moved(true)}else if(b.id==='back')aim();
   else if(d.id)pick(d.id,1);else if(d.m)trace(d.m,1)});
 // a topic opens as a page of its own
 for(const k of['care','myst'])$('#'+k).addEventListener('click',e=>{const m=e.target.closest('.big>summary');if(!m)return;e.preventDefault();if(at.top==null)go({t:k,top:$$('#'+k+' details.big').indexOf(m.parentElement)})});
