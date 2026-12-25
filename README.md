@@ -2,7 +2,9 @@
 
 An interactive 3D body atlas that shows Western anatomy and Chinese medicine on the same body, in English and Traditional Chinese.
 
-- 167 muscles, bones, organs, nerves, vessels and ligaments
+- 182 muscles, bones, organs, glands, nerves, vessels and ligaments
+- 12 body systems, 27 hormones, 18 enzymes and 26 nutrients with their food sources
+- 15 neuroscience topics
 - 14 meridians and 361 acupuncture points
 - Spoken names in English and Mandarin
 - Guides to cupping, moxibustion and common injuries
@@ -17,4 +19,5 @@ Keep all files together in the main folder of the repository. `index.html` is th
 
 3D anatomy: BodyParts3D, © The Database Center for Life Science, licensed under
 [CC Attribution-Share Alike 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en).
+A few glands, the spinal cord, the main nerves, the lymph nodes, the womb and the ovaries are not in that data; they are simple shapes that mark the place.
 The models were simplified, and the simplified models (`mesh-*.json`) are shared under the same licence. Please keep this credit if you copy or change them.
