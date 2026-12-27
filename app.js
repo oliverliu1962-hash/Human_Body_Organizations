@@ -169,9 +169,16 @@ function partHtml(p){
   +sec(p.s==='muscle'?'Works with':'Connected to',p.s==='muscle'?'協同':'相關部位',[...rel])+sec('Pulls against','拮抗',[...opp])+sec('Acupoints over it','其上的穴位',p.x)
   +sec('Body system','所屬系統',S_)+sec('Hormones made here','在此製造的荷爾蒙',made('h'))+sec('Enzymes made here','在此製造的酵素',made('e'))+sec('Nutrients it needs most','特別需要的營養素',N)
   +fold('Photos','照片',`<p><a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.e.replace(/\(.*?\)/g,'')+' anatomy')}">${T('Photos and drawings on Wikimedia Commons','在 Wikimedia Commons 看照片與圖解')}</a></p>`)}
+// points that must not be pressed by oneself; calf points where a clot must be ruled out
+const CARE={"p": "用拇指輕柔按壓 1 到 2 分鐘，有痠脹溫熱感即可。用力過度會瘀傷；針刺過深可能傷及肺、神經或血管，針刺請交給合格醫師。", "n": "請勿自行按壓或針刺此穴。此處構造脆弱，用力過度或刺入過深會造成傷害。", "t": "以上為傳統用法，多數尚未經研究證實，不能取代治療。", "a": "突然胸痛、呼吸困難或昏倒：先叫救護車，不要花時間按穴位。", "c": "小腿發熱、腫脹或突然疼痛時請勿按壓，可能是血栓，當天就要就醫。"};
+const NOP='ST1 BL1 ST9 ST10 ST11 ST12 LI18 ST17 SI17 RN1 DU1 DU28 RN22 HT1'.split(' '),CALF='BL40 BL55 BL56 BL57 BL58 KI9'.split(' ');
+const uses=(c,s=' · ')=>PT[c][1].map(k=>T(...PU[k])).join(s);
+const careHtml=c=>{const u=PT[c][1],a=[];if(['chest','fai','asth'].some(k=>u.includes(k)))a.push(['Sudden chest pain, trouble breathing or fainting: call an ambulance first. Do not lose time with pressing.',CARE.a]);if(CALF.includes(c))a.push(['Do not press a calf that is hot, swollen or suddenly painful. It may be a blood clot and needs a doctor the same day.',CARE.c]);
+  a.push(NOP.includes(c)?['Do not press or needle this point yourself. It lies on a delicate place; too much force or depth can do real harm.',CARE.n]:['Press gently with a thumb for 1 to 2 minutes; a dull, warm ache is enough. Too much force bruises. A needle too deep can injure the lungs, nerves or vessels, so leave needles to a licensed practitioner.',CARE.p],['These are traditional uses. Most have not been proven by studies, and they do not replace treatment.',CARE.t]);
+  return `<h3>${T('How to press safely','安全按壓')}</h3>${ul(a.map(x=>T(...x)))}`};
 function pointHtml(q){const i=+q.c.replace(/\D/g,''),m=mers[q.m];
   return head(q.c+' '+N(q.r,q.z),q.y+'　'+T(m.e,m.z),q.c)+(q.w.length?`<div class="warn">${q.w.map(w=>`<div>${T(w,WZ[w]||w)}</div>`).join('')}</div>`:'')
-  +`<dl><dt>${T('Where','定位')}</dt><dd>${T(q.e,q.l)}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):T(x.replace(/ ?[\u4e00-\u9fff]+/g,''))).join('<br>')}</dd>`:''}</dl>`
+  +`<dl><dt>${T('Where','定位')}</dt><dd>${T(q.e,q.l)}</dd><dt>${T('Function','功能')}</dt><dd>${PT[q.c][0].map(k=>T(...PF[k])).join('<br>')}</dd><dt>${T('Traditionally used for','傳統主治')}</dt><dd>${uses(q.c)}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):T(x.replace(/ ?[\u4e00-\u9fff]+/g,''))).join('<br>')}</dd>`:''}</dl>`+(PN[q.c]?`<p>${T(...PN[q.c])}</p>`:'')+careHtml(q.c)
   +fold('Layers under this point, skin to deep','穴位下的層次，由淺到深',q.k.length?`<div class="stack">${q.k.map((k,n)=>`<button data-id="${k}" style="background:${parts[k].s==='bone'?'#8a6f3f':`hsl(355 ${58-n*5}% ${42-n*5}%)`}">${T(parts[k].e,parts[k].z)}</button>`).join('')}</div>`:`<p>${T('Skin over thin tissue here; no large muscle in the model.','此處皮下組織薄，模型中沒有較大的肌肉。')}</p>`)
   +sec('On the same meridian','同一經脈',[pts[q.m+(i-1)]&&q.m+(i-1),pts[q.m+(i+1)]&&q.m+(i+1),'m'+q.m].filter(Boolean))}
 function merHtml(m){const P=D.points.filter(p=>p.m===m.c);
@@ -215,7 +222,8 @@ function search(){const s=$('#q').value.trim().toLowerCase().replace(/\s+/g,' ')
   const fl=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt()+96)),s_=fl(s),has=t=>fl(t).includes(s_);
   const A=D.parts.filter(p=>has(p.e+p.z+T(p.e)+SYS[p.s].join('')+T(SYS[p.s][0]))),B=D.points.filter(p=>p.c.toLowerCase()===n||p.c.toLowerCase().startsWith(n)&&n.length>1||p.z.includes(n)||own()&&has(N('',p.z))||n.length>2&&plain(p.y).includes(n));
   const C=Object.values(items).filter(x=>has(x.e+x.z+T(x.e)+T(x.kind[0])+T(x.s||'')+T(x.fd||'')+foods(x.id).map(o=>T(FOOD[o.f][0])).join(' ')+x.kind.join('')+(x.s||'')+(x.sz||'')+(x.fd||'')+(x.fdz||'')+foods(x.id).map(o=>FOOD[o.f].join(' ')).join(' ')));
-  $('#res').innerHTML=(B.slice(0,70).map(ptRow).join('')+A.map(partRow).join('')+C.map(itRow).join(''))||`<p>${T('Nothing found. Try a shorter word, a code such as LI4.','找不到，請試較短的詞、代號（如 LI4）或中文名稱。')}</p>`}
+  const B2=D.points.filter(p=>!B.includes(p)&&has(PT[p.c][1].map(k=>PU[k].join(' ')+T(PU[k][0])).join('|'))).slice(0,60);
+  $('#res').innerHTML=(B.slice(0,70).map(ptRow).join('')+A.map(partRow).join('')+C.map(itRow).join('')+B2.map(ptRow).join(''))||`<p>${T('Nothing found. Try a shorter word, a code such as LI4.','找不到，請試較短的詞、代號（如 LI4）或中文名稱。')}</p>`}
 function merList(){const h=new Date().getHours(),now=D.meridians.slice(0,12).find(x=>{const s=+x.h.slice(0,2);return h===s||h===(s+1)%24});
   return `<h2>${T('Meridians','經絡')}</h2><p class="sub">${T('Choose one to see its path on the body.','選一條經脈，看它在身上的循行。')}</p><div class="list">${D.meridians.map(x=>`<button data-m="${x.c}"><i class="dot" style="background:${x.col}"></i><b>${x.c}</b><span>${T(x.e,x.z)}</span><span class="sub">${x.h?x.h+T(' h',' 時'):''}${x===now?`<em>${T('now','當令')}</em>`:''}</span></button>`).join('')}</div>`}
 /* show the current state */
@@ -272,7 +280,7 @@ $('#lang').addEventListener('change',e=>setLang(e.target.value));
 $('#q').addEventListener('input',()=>D&&search());
 
 /* ---------- loading ---------- */
-const SIZE={"atlas.json": 207167, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 1862636};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
+const SIZE={"atlas.json": 207419, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 1862636};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
   return JSON.parse(await new Blob(ch).text())}
 (async()=>{await loadLang();size();cam.position.set(0,0,4200);try{
