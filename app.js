@@ -1,8 +1,13 @@
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let zh=false;try{zh=localStorage.getItem('hbo-lang')==='zh'}catch{}
-const T=(e,z)=>zh?z:e;
+// Languages. English and Chinese are in the data; every other language is a file lang-xx.json that maps an English text to its translation.
+const LANGS={en:['English','en'],zh:['中文','zh-Hant'],de:['Deutsch','de'],nl:['Nederlands','nl'],es:['Español','es'],fr:['Français','fr'],it:['Italiano','it'],pt:['Português','pt-PT'],ja:['日本語','ja'],ko:['한국어','ko']},DICT={};
+let L='en';try{const q=new URLSearchParams(location.search).get('lang'),s=q||localStorage.getItem('hbo-lang')||(navigator.language||'').slice(0,2);if(LANGS[s])L=s}catch{}
+let zh=L==='zh';const own=()=>!zh&&L!=='en';
+const MISS=window.MISS=new Set();
+const T=(e,z)=>{if(zh)return z===undefined?e:z;if(L==='en'||!e||!/[a-z]/i.test(e))return e;const d=DICT[L];if(d&&e in d)return d[e];if(d)MISS.add(e);return e};
+const N=(e,z)=>zh?z:(DICT[L]&&DICT[L].__n||{})[z]||e; // point names: pinyin, or the Japanese and Korean reading
 const SYS={muscle:['Muscles','肌肉'],bone:['Bones','骨骼'],organ:['Organs','臟器'],gland:['Glands','腺體'],nerve:['Brain and nerves','腦與神經'],vessel:['Vessels','血管'],tissue:['Ligaments, tendons','韌帶肌腱'],skin:['Skin','皮膚'],points:['Acupoints','穴位']};
 const SUBS=['muscle','bone','organ','gland','nerve','vessel','tissue','points'];
 // where the reader is: t = page, sub = chosen subject, sel = chosen part or point, mer = chosen meridian
@@ -112,7 +117,7 @@ function labels(){if(!D||!ptMesh)return;const w=stage.clientWidth,h=stage.client
     for(const [k,p] of L){const q=pts[k],side=seen[k]=(seen[k]||0)+1;n.set(q.n[0]*(side===2||p.x<-1&&q.p[0]>1?-1:1),q.n[2],-q.n[1]);
       const away=n.dot(v.copy(cam.position).sub(p).normalize())<.12;if(away&&!(k===sel&&side===1))continue;
       v.copy(p).project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;if(x<4||y<4||x>w-46||y>h-12||v.z>1)continue;
-      const t=(zh?q.z:q.c)+(away?T(' (other side)','（在另一側）'):''),tw=zh?t.length*13+10:t.length*8+10;
+      const t=(zh?q.z:q.c)+(away?T(' (other side)','（在另一側）'):''),tw=[...t].reduce((a,c)=>a+(c>'\u2e80'?13:8),10);
       if(used.some(u=>x+8<u[0]+u[2]&&x+8+tw>u[0]&&Math.abs(y-u[1])<19))continue;used.push([x+8,y,tw]);
       out+=`<i style="transform:translate(${(x+8).toFixed(0)}px,${(y-9).toFixed(0)}px)${k===sel?';background:#ffd23f;color:#2a1014':''}">${t}</i>`;if(used.length>60)break}}
   lab.innerHTML=out}
@@ -131,21 +136,26 @@ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-dow
 /* ---------- sound ---------- */
 const au=new Audio(),clips={};let loading;
 const getClips=()=>loading||(loading=Promise.all(['audio-names.json','audio-more.json','audio-points.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>r.json()).then(a=>a.forEach(x=>clips[x.id]=x)))).catch(()=>{loading=null}));
-async function say(id,l){if(!clips[id])await getClips();const c=clips[id]&&clips[id][l];if(!c)return;au.src='data:audio/mpeg;base64,'+c;au.play().catch(()=>{})}
+// other languages use the voice built into the phone or computer
+const VOICE={de:'de-DE',nl:'nl-NL',es:'es-ES',fr:'fr-FR',it:'it-IT',pt:'pt-PT',ja:'ja-JP',ko:'ko-KR'};
+function speak(id){const x=items[id]||parts[id]||mers[id.slice(1)],S_=window.speechSynthesis,no=()=>{const n=$('#novoice');if(n){n.textContent=T('This device has no voice for this language. You can add one in its speech settings.');n.hidden=false}};
+  if(!x)return;if(!S_)return no();const vs=S_.getVoices(),ok=v=>v.lang.slice(0,2)===L,v=vs.find(v=>v.lang.replace('_','-')===VOICE[L]&&v.localService)||vs.find(v=>ok(v)&&v.localService)||vs.find(ok);if(vs.length&&!v)return no();
+  S_.cancel();const u=new SpeechSynthesisUtterance(T(x.e).replace(/\(.*?\)|（.*?）/g,''));u.lang=VOICE[L]||L;if(v)u.voice=v;u.rate=.85;S_.speak(u)}
+async function say(id,l){if(l==='auto')l=pts[id]||zh?'zh':own()?'own':'en';if(l==='own')return speak(id);if(!clips[id])await getClips();const c=clips[id]&&clips[id][l];if(!c)return;au.src='data:audio/mpeg;base64,'+c;au.play().catch(()=>{})}
 const sayBtn=(id,l,t)=>`<button class="say" data-say="${id}" data-l="${l}">${ICON}${t}</button>`;
 
 /* ---------- panel ---------- */
-const short=x=>zh?x.z.replace(/（.*/,''):x.e.replace(/ \(.*/,'');
+const short=x=>zh?x.z.replace(/（.*/,''):T(x.e).replace(/ ?[(（].*/,'');
 const chip=k=>{if(k[0]==='m'&&mers[k.slice(1)]){const m=mers[k.slice(1)];return `<button class="chip p" data-m="${m.c}">${T(m.e,m.z)}</button>`}
   if(items[k])return `<button class="chip p" data-id="${k}">${short(items[k])}</button>`;
-  if(pts[k])return `<button class="chip p" data-id="${k}">${k} ${T(pts[k].r,pts[k].z)}</button>`;
-  const p=parts[k];return p?`<button class="chip" data-id="${k}">${zh?p.z.replace(/（.*/,''):p.e}</button>`:''};
+  if(pts[k])return `<button class="chip p" data-id="${k}">${k} ${N(pts[k].r,pts[k].z)}</button>`;
+  const p=parts[k];return p?`<button class="chip" data-id="${k}">${zh?p.z.replace(/（.*/,''):T(p.e)}</button>`:''};
 const chips=a=>`<div class="row">${a.map(chip).join('')}</div>`;
-const fold=(e,z,body)=>body?`<details><summary>${T(e,z)}</summary><div>${body}</div></details>`:'';
+const fold=(e,z,body)=>body?`<details><summary>${/\(\d+\)$/.test(e)?N(e,z):T(e,z)}</summary><div>${body}</div></details>`:'';
 const sec=(e,z,a)=>a&&a.length?fold(e,z,chips(a)):'';
-const head=(title,small,id,both)=>`<h2>${title}</h2><p class="sub">${small}</p><div class="row">${both?sayBtn(id,'en',T('Hear English','聽英文')):''}${sayBtn(id,'zh',T('Hear Chinese','聽中文'))}</div>`;
+const head=(title,small,id,both)=>`<h2>${title}</h2><p class="sub">${small}</p><div class="row">${both&&own()?sayBtn(id,'own',LANGS[L][0]):''}${both?sayBtn(id,'en',T('Hear English','聽英文')):''}${sayBtn(id,'zh',T('Hear Chinese','聽中文'))}</div><p class="sub" id="novoice" hidden></p>`;
 const topicName=a=>{const x=$$('#'+a.t+' details.big>summary')[a.top];return x?(x.querySelector(zh?'.zh':'.en')||x).textContent.trim():''};
-const nameOf=a=>a.top!=null?topicName(a):a.t==='care'?T('Cupping & injuries','拔罐與傷害'):a.t==='myst'?T('Mysteries','奧祕'):a.it?short(items[a.it]):TAB[a.t]?T(TAB[a.t][1],TAB[a.t][2]):a.sel?(parts[a.sel]?T(parts[a.sel].e,parts[a.sel].z.replace(/（.*/,'')):a.sel+' '+T(pts[a.sel].r,pts[a.sel].z)):a.mer?T(mers[a.mer].e,mers[a.mer].z):a.t==='mer'?T('All meridians','全部經絡'):a.sub?T(...SYS[a.sub]):T('All subjects','全部主題');
+const nameOf=a=>a.top!=null?topicName(a):a.t==='care'?T('Cupping & injuries','拔罐與傷害'):a.t==='myst'?T('Mysteries','奧祕'):a.it?short(items[a.it]):TAB[a.t]?T(TAB[a.t][1],TAB[a.t][2]):a.sel?(parts[a.sel]?T(parts[a.sel].e,parts[a.sel].z.replace(/（.*/,'')):a.sel+' '+N(pts[a.sel].r,pts[a.sel].z)):a.mer?T(mers[a.mer].e,mers[a.mer].z):a.t==='mer'?T('All meridians','全部經絡'):a.sub?T(...SYS[a.sub]):T('All subjects','全部主題');
 const inside=a=>!!(a.sub||a.sel||a.mer||a.it||a.top!=null);
 const above=()=>trail[trail.length-1]||(at.sel?{t:'find',sub:at.sub}:at.mer?{t:'mer'}:at.it?at.t==='neuro'?{t:'find',sub:'nerve'}:{t:at.t}:at.top!=null?{t:at.t}:{t:'find'});
 
@@ -154,23 +164,23 @@ function partHtml(p){
   const S_=SYSTEMS.filter(x=>(x.a||[]).includes(p.id)||x.all===p.s).map(x=>x.id),made=c=>CHEM.filter(x=>x.id[0]===c&&(x.f||[]).includes(p.id)).map(x=>x.id),N=NUTR.filter(x=>x.to.includes(p.id)||x.bone&&p.s==='bone'||x.mus&&p.s==='muscle').map(x=>x.id);
   return head(T(p.e,p.z),T(SYS[p.s][0],p.e),p.id,1)+(p.mk?`<p class="note">${T('Drawn as a simple shape to show the place, not a scan.','以簡單形狀標示位置，並非掃描模型。')}</p>`:'')+`<dl><dt>${T('Where','位置')}</dt><dd>${T(p.a,p.za)}</dd><dt>${T('Job','功能')}</dt><dd>${T(p.d,p.zd)}</dd>${p.v?`<dt>${T('Nerve','神經')}</dt><dd>${T(p.v,p.zv)}</dd>`:''}</dl>`
   +fold('Good to know','重點補充',T(p.t,p.zt)&&`<p>${T(p.t,p.zt)}</p>`)
-  +(NPART[p.id]?fold('Neuroscience','腦科學',ul(NPART[p.id][zh?1:0])):'')+sec('Neuroscience topics','腦科學主題',NEURO.filter(x=>x.m.includes(p.id)||p.s==='nerve'&&x.t.includes(p.id)).map(x=>x.id))
+  +(NPART[p.id]?fold('Neuroscience','腦科學',ul(NPART[p.id][0].map((o,i)=>T(o,NPART[p.id][1][i])))):'')+sec('Neuroscience topics','腦科學主題',NEURO.filter(x=>x.m.includes(p.id)||p.s==='nerve'&&x.t.includes(p.id)).map(x=>x.id))
   +(p.m?fold('In Chinese medicine','中醫對應',`<p>${T(mers[p.m].f,mers[p.m].zf)}</p>${chips(['m'+p.m])}`):'')
   +sec(p.s==='muscle'?'Works with':'Connected to',p.s==='muscle'?'協同':'相關部位',[...rel])+sec('Pulls against','拮抗',[...opp])+sec('Acupoints over it','其上的穴位',p.x)
   +sec('Body system','所屬系統',S_)+sec('Hormones made here','在此製造的荷爾蒙',made('h'))+sec('Enzymes made here','在此製造的酵素',made('e'))+sec('Nutrients it needs most','特別需要的營養素',N)
   +fold('Photos','照片',`<p><a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.e.replace(/\(.*?\)/g,'')+' anatomy')}">${T('Photos and drawings on Wikimedia Commons','在 Wikimedia Commons 看照片與圖解')}</a></p>`)}
 function pointHtml(q){const i=+q.c.replace(/\D/g,''),m=mers[q.m];
-  return head(q.c+' '+T(q.r,q.z),q.y+'　'+T(m.e,m.z),q.c)+(q.w.length?`<div class="warn">${q.w.map(w=>`<div>${T(w,WZ[w]||w)}</div>`).join('')}</div>`:'')
-  +`<dl><dt>${T('Where','定位')}</dt><dd>${T(q.e,q.l)}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):x.replace(/ ?[\u4e00-\u9fff]+/g,'')).join('<br>')}</dd>`:''}</dl>`
+  return head(q.c+' '+N(q.r,q.z),q.y+'　'+T(m.e,m.z),q.c)+(q.w.length?`<div class="warn">${q.w.map(w=>`<div>${T(w,WZ[w]||w)}</div>`).join('')}</div>`:'')
+  +`<dl><dt>${T('Where','定位')}</dt><dd>${T(q.e,q.l)}</dd>${q.t.length?`<dt>${T('Class','特定穴')}</dt><dd>${q.t.map(x=>zh?(x.match(/[\u4e00-\u9fff]+/g)||[x]).join(' '):T(x.replace(/ ?[\u4e00-\u9fff]+/g,''))).join('<br>')}</dd>`:''}</dl>`
   +fold('Layers under this point, skin to deep','穴位下的層次，由淺到深',q.k.length?`<div class="stack">${q.k.map((k,n)=>`<button data-id="${k}" style="background:${parts[k].s==='bone'?'#8a6f3f':`hsl(355 ${58-n*5}% ${42-n*5}%)`}">${T(parts[k].e,parts[k].z)}</button>`).join('')}</div>`:`<p>${T('Skin over thin tissue here; no large muscle in the model.','此處皮下組織薄，模型中沒有較大的肌肉。')}</p>`)
   +sec('On the same meridian','同一經脈',[pts[q.m+(i-1)]&&q.m+(i-1),pts[q.m+(i+1)]&&q.m+(i+1),'m'+q.m].filter(Boolean))}
 function merHtml(m){const P=D.points.filter(p=>p.m===m.c);
   return head(T(m.e,m.z),T('',m.e+'　')+(m.h?m.h+T(' h',' 時'):''),'m'+m.c,1)
   +`<dl><dt>${T('Path','循行')}</dt><dd>${T(m.path,m.zp)}</dd><dt>${T('Role','功能')}</dt><dd>${T(m.f,m.zf)}</dd><dt>${T('Phase','五行')}</dt><dd>${T(m.el==='Extra'?'Extraordinary vessel':m.el,EL[m.el][0])}</dd></dl>`
-  +sec(`Points (${P.length})`,`穴位（${P.length}）`,P.map(p=>p.c))+sec(m.h?'Paired with':'Partner','相表裡',['m'+m.pair])+sec('Western organs linked to it','對應的西醫器官',D.parts.filter(p=>p.m===m.c).map(p=>p.id))}
+  +sec(T('Points','穴位')+` (${P.length})`,`穴位（${P.length}）`,P.map(p=>p.c))+sec(m.h?'Paired with':'Partner','相表裡',['m'+m.pair])+sec('Western organs linked to it','對應的西醫器官',D.parts.filter(p=>p.m===m.c).map(p=>p.id))}
 /* systems, hormones, enzymes, nutrients */
 const key_=(c,t)=>`<i class="dot" style="background:${c}"></i> ${t}`,ul=(a,t='ul')=>`<${t}>${a.map(x=>`<li>${x}</li>`).join('')}</${t}>`;
-function itemHtml(x){const g=k=>zh?x[k+'z']:x[k],whole=l=>`<button class="chip" data-sub="${l}">${T('All '+SYS[l][0].toLowerCase(),'全部'+SYS[l][1])}</button>`,ch=(a,l)=>`<div class="row">${a.map(chip).join('')}${l&&SYS[l]&&l!=='skin'?whole(l):''}</div>`,H=head(T(x.e,x.z),T(...x.kind)+(x.s?T(': ','：')+g('s'):T('','　'+x.e)),x.id,1);
+function itemHtml(x){const g=k=>{const v=zh?x[k+'z']:x[k];return Array.isArray(v)?v.map(o=>T(o)):T(v)},whole=l=>`<button class="chip" data-sub="${l}">${T('All '+SYS[l][0].toLowerCase(),'全部'+SYS[l][1])}</button>`,ch=(a,l)=>`<div class="row">${a.map(chip).join('')}${l&&SYS[l]&&l!=='skin'?whole(l):''}</div>`,H=head(T(x.e,x.z),T(...x.kind)+(x.s?(zh||L==='ja'?'：':L==='fr'?'\u00a0: ':': ')+g('s'):T('','　'+x.e)),x.id,1);
   if(x.tab==='sys')return H+`<p>${g('j')}</p>`+(x.n?`<p class="note">${g('n')}</p>`:'')+(x.a&&x.a.length||x.all&&x.all!=='skin'?fold('Parts of this system','這個系統的部位',ch(x.a||[],x.all)):'')+fold('How it works, step by step','如何運作',ul(g('h'),'ol'))+sec('Hormones and enzymes','相關荷爾蒙與酵素',x.k)+fold('Keep it healthy','日常保養',ul(g('c')))+fold('When to see a doctor','何時就醫',`<p>${g('w')}</p>`)+fold('In Chinese medicine','中醫觀點',`<p>${g('t')}</p>`+(x.g&&x.g.length?chips(x.g.map(m=>'m'+m)):''));
   if(x.tab==='neuro')return H+`<p>${g('j')}</p>`+fold(x.w?'The signs':'What we know',x.w?'徵兆':'目前所知',ul(g('p'))).replace('<details>','<details open>')+fold(x.w?'What to do':'Put it to use',x.w?'怎麼做':'生活應用',ul(g('u'))).replace('<details>',x.w?'<details open>':'<details>')+fold('Parts in the picture','圖中的部位',`<dl class="mk"><dt>${key_('#ffd23f',T('Main','主要'))}</dt><dd>${ch(x.m)}</dd>${x.t.length?`<dt>${key_('#39c2bb',T('Also','相關'))}</dt><dd>${ch(x.t)}</dd>`:''}</dl>`)+sec('Read next','延伸閱讀',x.k)+(x.src?fold('Source','資料來源',`<p><a href="${x.src[1]}">${x.src[0]}</a></p>`):'');
   const less=`<p><b>${T('Too little','不足')}</b><br>${g('lo')}</p><p><b>${T('Too much','過多')}</b><br>${g('hi')}</p>`;
@@ -179,8 +189,8 @@ function itemHtml(x){const g=k=>zh?x[k+'z']:x[k],whole=l=>`<button class="chip" 
   const v=shows(x),any=T('Many cells of the body','全身許多細胞');
   return H+`<p>${g('j')}</p><dl class="mk"><dt>${key_('#ffd23f',T('Made in','製造處'))}</dt><dd>${v.m.length||v.l?ch(v.m,v.l):any}</dd>${(x.to||[]).length?`<dt>${key_('#39c2bb',T('Acts on','作用處'))}</dt><dd>${ch(x.to)}</dd>`:''}</dl>`+fold('Too little, too much','不足與過多',less)+(x.n?fold('Good to know','重點補充',`<p>${g('n')}</p>`):'')+sec('Body system','所屬系統',SYSTEMS.filter(s=>(s.k||[]).includes(x.id)).map(s=>s.id))}
 const foods=id=>(FT[id]||'').split(';').filter(Boolean).map(r=>{const [f,s,a]=r.split('|');return{f,s,a:+a}});
-function foodHtml(x){const R=RD[x.id],src={n_vitb1:'Thiamin',n_vitb2:'Riboflavin',n_vitb3:'Niacin'}[x.id]||(x.id.startsWith('n_vit')?'Vitamin'+x.id.slice(5).toUpperCase():x.id[2].toUpperCase()+x.id.slice(3)),link='https://ods.od.nih.gov/factsheets/'+src+'-HealthProfessional/';if(!R)return FL[x.id]?fold('Which foods','從哪些食物攝取',ul(FL[x.id][zh?1:0])).replace('<details>','<details open>'):'';
-  return fold('Which foods, and how much they give','從哪些食物攝取，含量多少',`<div class="food">${foods(x.id).map(({f,s,a})=>{const pc=Math.round(a/R[0]*100);return `<div><b>${T(...FOOD[f])}</b><span>${T(...SERV[s])}</span><span>${a.toLocaleString('en')} ${T(R[1],R[2])}</span><i style="--w:${Math.min(100,pc)}%"></i><em>${pc>200?'× '+Math.round(pc/100):pc+'%'}</em>${a>({n_vita:3000,n_selenium:400}[x.id]||1e9)?`<small>${T('Over the daily upper limit: eat it in small amounts, not every day.','超過每日上限：只宜少量，不要天天吃。')}</small>`:''}</div>`}).join('')}</div><p class="sub">${T('The bar shows the share of one day after 50 (× 2 means two days’ worth). 1 cup is 240 ml. Amounts are averages from the <a href="'+link+'">US National Institutes of Health</a>.','長條表示佔 50 歲以上一日所需的比例（× 2 表示兩天的量）。1 杯為 240 毫升。含量為平均值，取自<a href="'+link+'">美國國家衛生研究院</a>。')}</p>`).replace('<details>','<details open>')}
+function foodHtml(x){const R=RD[x.id],src={n_vitb1:'Thiamin',n_vitb2:'Riboflavin',n_vitb3:'Niacin'}[x.id]||(x.id.startsWith('n_vit')?'Vitamin'+x.id.slice(5).toUpperCase():x.id[2].toUpperCase()+x.id.slice(3)),link='https://ods.od.nih.gov/factsheets/'+src+'-HealthProfessional/';if(!R)return FL[x.id]?fold('Which foods','從哪些食物攝取',ul(FL[x.id][0].map((o,i)=>T(o,FL[x.id][1][i])))).replace('<details>','<details open>'):'';
+  return fold('Which foods, and how much they give','從哪些食物攝取，含量多少',`<div class="food">${foods(x.id).map(({f,s,a})=>{const pc=Math.round(a/R[0]*100);return `<div><b>${T(...FOOD[f])}</b><span>${T(...SERV[s])}</span><span>${a.toLocaleString(LANGS[L][1])} ${T(R[1],R[2])}</span><i style="--w:${Math.min(100,pc)}%"></i><em>${pc>200?'× '+Math.round(pc/100):pc+'%'}</em>${a>({n_vita:3000,n_selenium:400}[x.id]||1e9)?`<small>${T('Over the daily upper limit: eat it in small amounts, not every day.','超過每日上限：只宜少量，不要天天吃。')}</small>`:''}</div>`}).join('')}</div><p class="sub">${T('The bar shows the share of one day after 50 (× 2 means two days’ worth). 1 cup is 240 ml. Amounts are averages from the <a href="'+link+'">US National Institutes of Health</a>.','長條表示佔 50 歲以上一日所需的比例（× 2 表示兩天的量）。1 杯為 240 毫升。含量為平均值，取自<a href="'+link+'">美國國家衛生研究院</a>。')}</p>`).replace('<details>','<details open>')}
 function byFood(){const m={};for(const id in FT)for(const {f,a} of foods(id))if(a/RD[id][0]>=.1)(m[f]||(m[f]=[])).push([id,a/RD[id][0]]);
   return Object.keys(m).filter(f=>m[f].length>1).sort((a,b)=>m[b].length-m[a].length).map(f=>`<h3>${T(...FOOD[f])}</h3>${chips(m[f].sort((a,b)=>b[1]-a[1]).map(x=>x[0]))}`).join('')}
 const itRow=x=>`<button data-id="${x.id}"><span>${T(x.e,x.z)}</span><span class="sub">${x.s?T(x.s,x.sz):T('',x.e)}</span></button>`;
@@ -190,7 +200,7 @@ function itemList(t){const A=TAB[t][0],G=(e,z,a)=>`<details><summary>${T(e,z)} <
   return h(T('What each one does, where to find it in food, and how much is too much. Open a group, then choose one.','每種營養素的好處、食物來源與上限。先打開一組，再選一項。'))+G('Vitamins','維生素',A.filter(x=>x.g==='vit'))+G('Minerals','礦物質',A.filter(x=>x.g==='min'))+G('Protein, fats, fibre and water','蛋白質、脂肪、纖維與水',A.filter(x=>x.g==='oth'))+fold('Find by food','依食物查營養素',byFood())+fold('Sleep: melatonin','睡眠：褪黑激素',`<p>${T('Sold as a supplement, but it is a hormone your own body makes at night, not a nutrient.','市面上當作補充品販售，但它是身體在夜間自行製造的荷爾蒙，不是營養素。')}</p><div class="list">${itRow(items.h_melatonin)}${itRow(items.b_sleep)}</div>`)}
 /* lists */
 const row=(id,a,b,c)=>`<button data-id="${id}"><i class="dot" style="background:${c}"></i><span>${a}</span>${b?`<span class="sub">${b}</span>`:''}</button>`;
-const partRow=p=>row(p.id,T(p.e,p.z),T('',p.e),'#'+color(p).getHexString()),ptRow=p=>row(p.c,p.c+' '+T(p.r,p.z),p.y,mers[p.m].col);
+const partRow=p=>row(p.id,T(p.e,p.z),T('',p.e),'#'+color(p).getHexString()),ptRow=p=>row(p.c,p.c+' '+N(p.r,p.z),p.y,mers[p.m].col);
 const REG=[['head','Head and neck','頭頸'],['arm','Shoulder, arm and hand','肩、手臂與手'],['trunk','Chest, back and belly','胸、背與腹'],['leg','Hip, leg and foot','髖、腿與足']];
 function listHtml(sub){const n=a=>` <span class="n">${a.length}</span>`;let body;
   if(sub==='points')body=D.meridians.map(m=>{const a=D.points.filter(p=>p.m===m.c);return `<details><summary><i class="dot" style="background:${m.col}"></i> ${T(m.e,m.z)}${n(a)}</summary><div class="list">${a.map(ptRow).join('')}</div></details>`}).join('');
@@ -202,8 +212,9 @@ function listHtml(sub){const n=a=>` <span class="n">${a.length}</span>`;let body
   return `<h2>${T(...SYS[sub])}</h2><p class="sub">${sub==='points'?T('Open a meridian, then choose a point.','先打開一條經脈，再選一個穴位。'):sub==='gland'||sub==='nerve'?T('Open a group, then choose one.','先打開一組，再選一項。'):sub==='muscle'||sub==='bone'?T('Open an area, then choose one. You can also tap the body.','先打開一個區域，再選一項；也可以直接點人體。'):T('Choose one, or tap it on the body.','選一項，或直接點人體。')}</p>${body}`}
 function search(){const s=$('#q').value.trim().toLowerCase().replace(/\s+/g,' ');if(!s){$('#res').innerHTML='';return}
   const n=s.replace(/ /g,''),plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ /g,'').toLowerCase();
-  const A=D.parts.filter(p=>(p.e+p.z+SYS[p.s].join('')).toLowerCase().includes(s)),B=D.points.filter(p=>p.c.toLowerCase()===n||p.c.toLowerCase().startsWith(n)&&n.length>1||p.z.includes(n)||n.length>2&&plain(p.y).includes(n));
-  const C=Object.values(items).filter(x=>(x.e+x.z+x.kind.join('')+(x.s||'')+(x.sz||'')+(x.fd||'')+(x.fdz||'')+foods(x.id).map(o=>FOOD[o.f].join(' ')).join(' ')).toLowerCase().includes(s));
+  const fl=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt()+96)),s_=fl(s),has=t=>fl(t).includes(s_);
+  const A=D.parts.filter(p=>has(p.e+p.z+T(p.e)+SYS[p.s].join('')+T(SYS[p.s][0]))),B=D.points.filter(p=>p.c.toLowerCase()===n||p.c.toLowerCase().startsWith(n)&&n.length>1||p.z.includes(n)||own()&&has(N('',p.z))||n.length>2&&plain(p.y).includes(n));
+  const C=Object.values(items).filter(x=>has(x.e+x.z+T(x.e)+T(x.kind[0])+T(x.s||'')+T(x.fd||'')+foods(x.id).map(o=>T(FOOD[o.f][0])).join(' ')+x.kind.join('')+(x.s||'')+(x.sz||'')+(x.fd||'')+(x.fdz||'')+foods(x.id).map(o=>FOOD[o.f].join(' ')).join(' ')));
   $('#res').innerHTML=(B.slice(0,70).map(ptRow).join('')+A.map(partRow).join('')+C.map(itRow).join(''))||`<p>${T('Nothing found. Try a shorter word, a code such as LI4.','找不到，請試較短的詞、代號（如 LI4）或中文名稱。')}</p>`}
 function merList(){const h=new Date().getHours(),now=D.meridians.slice(0,12).find(x=>{const s=+x.h.slice(0,2);return h===s||h===(s+1)%24});
   return `<h2>${T('Meridians','經絡')}</h2><p class="sub">${T('Choose one to see its path on the body.','選一條經脈，看它在身上的循行。')}</p><div class="list">${D.meridians.map(x=>`<button data-m="${x.c}"><i class="dot" style="background:${x.col}"></i><b>${x.c}</b><span>${T(x.e,x.z)}</span><span class="sub">${x.h?x.h+T(' h',' 時'):''}${x===now?`<em>${T('now','當令')}</em>`:''}</span></button>`).join('')}</div>`}
@@ -238,27 +249,33 @@ function go(next,o={}){const B=$('#body');if(!o.up){at.y=B.scrollTop;at.open=$$(
   if(at.t==='find'||at.t==='mer'||at.it){size();aim()}
   try{history.replaceState(null,'',sel||at.it?'#'+(sel||at.it).replace(/_/g,'-'):location.pathname+location.search)}catch{}}
 function up(){const a=above();trail.pop();go(a,{up:1})}
-function pick(id,speak){if(id[0]==='m'&&mers[id.slice(1)])return trace(id.slice(1),speak);if(items[id]){if(id!==at.it){go({t:items[id].tab,it:id});if(speak)say(id,zh?'zh':'en')}return}if(!parts[id]&&!pts[id]||id===sel)return;
-  go({sub:parts[id]?parts[id].s:'points',sel:id});if(speak)say(id,pts[id]||zh?'zh':'en')}
-function trace(m,speak){go({t:'mer',mer:m});if(speak)say('m'+m,zh?'zh':'en')}
+function pick(id,speak){if(id[0]==='m'&&mers[id.slice(1)])return trace(id.slice(1),speak);if(items[id]){if(id!==at.it){go({t:items[id].tab,it:id});if(speak)say(id,'auto')}return}if(!parts[id]&&!pts[id]||id===sel)return;
+  go({sub:parts[id]?parts[id].s:'points',sel:id});if(speak)say(id,'auto')}
+function trace(m,speak){go({t:'mer',mer:m});if(speak)say('m'+m,'auto')}
 function mystery(){const f=(t,b)=>`<details class="big"><summary>${t}</summary><div>${b}</div></details>`;$('#mlist').innerHTML=MYSTERIES.map(m=>f(T(m.e,m.z),`<p><b>${T('Old idea','古人的說法')}</b><br>${T(m.o,m.oz)}</p><p><b>${T('What science sees','科學怎麼看')}</b><br>${T(m.n,m.nz)}</p><p><b>${T('Where they meet','兩者的交會')}</b><br>${T(m.v,m.vz)}</p><p class="sub">${T('See on the body','在人體上看')}</p>${chips(m.g.split(','))}`)).join('')
-  +f(T('Eight misprints on a common wall chart','常見掛圖上的八處誤植'),`<p>${T('One printed table of common body points gives these locations. They differ from the WHO standard.','一張印刷的《常用體穴參考表》有以下位置與世界衛生組織標準不同。')}</p><table><tr><th>${T('Point','穴位')}</th><th>${T('Chart says','掛圖寫')}</th><th>${T('Standard','標準')}</th></tr>${CHART.map(c=>`<tr><td><button class="chip p" data-id="${c[0]}">${c[0]} ${T(pts[c[0]].r,c[1])}</button></td><td>${T(c[2],c[3])}</td><td><b>${T(c[4],c[5])}</b></td></tr>`).join('')}</table>`)}
-function lang(){$('#q').placeholder=T('soleus, heart, ST36, zusanli','比目魚肌、心、ST36、足三里');document.documentElement.lang=zh?'zh-Hant':'en';$('#lang').innerHTML=`<span class="${zh?'':'on'}">English</span><span class="${zh?'on':''}">中文</span>`;$('#lang').setAttribute('aria-label',T('Page language: English. Switch to Chinese','頁面語言：中文，切換為英文'));if(!D)return;mystery();render();search();$$('[data-go]').forEach(e=>e.innerHTML=e.dataset.go.split(',').map(chip).join(''));draw()}
+  +f(T('Eight misprints on a common wall chart','常見掛圖上的八處誤植'),`<p>${T('One printed table of common body points gives these locations. They differ from the WHO standard.','一張印刷的《常用體穴參考表》有以下位置與世界衛生組織標準不同。')}</p><table><tr><th>${T('Point','穴位')}</th><th>${T('Chart says','掛圖寫')}</th><th>${T('Standard','標準')}</th></tr>${CHART.map(c=>`<tr><td><button class="chip p" data-id="${c[0]}">${c[0]} ${N(pts[c[0]].r,c[1])}</button></td><td>${T(c[2],c[3])}</td><td><b>${T(c[4],c[5])}</b></td></tr>`).join('')}</table>`)}
+// page texts written in index.html: swap each English block for its translation
+const units=[];$$('.en').forEach(b=>{const k=[...b.querySelectorAll('p,li,h2,h3')];(k.length?k:[b]).forEach(e=>units.push([e,e.innerHTML.trim()]))});
+async function loadLang(){if(own()&&!DICT[L])try{DICT[L]=await fetch('lang-'+L+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(L);return r.json()})}catch(e){console.error(e);L='en'}lang()}
+function setLang(v){L=v;zh=L==='zh';try{localStorage.setItem('hbo-lang',L)}catch{}loadLang()}
+function lang(){zh=L==='zh';units.forEach(([e,t])=>{const h=zh?t:T(t);if(e.innerHTML!==h)e.innerHTML=h});$('#q').placeholder=T('soleus, heart, ST36, zusanli','比目魚肌、心、ST36、足三里');document.documentElement.lang=LANGS[L][1];
+  $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}" lang="${v[1]}">${v[0]}</option>`).join('');$('#lang').value=L;$('#lang').setAttribute('aria-label',T('Language','語言'));if(!D)return;mystery();render();search();$$('[data-go]').forEach(e=>e.innerHTML=e.dataset.go.split(',').map(chip).join(''));draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.say)say(d.say,d.l);else if(b.id==='lang'){zh=!zh;try{localStorage.setItem('hbo-lang',zh?'zh':'en')}catch{}lang()}
+  if(d.say)say(d.say,d.l);
   else if(!D)return;
   else if(d.t)go({t:d.t},{fresh:1});else if(b.id==='main'){$('#q').value='';search();go({},{fresh:1})}else if(b.id==='up')up();else if(d.sub)go({sub:d.sub},{fresh:!at.it});
   else if(d.v){goTo(ctl.target.clone(),cam.position.distanceTo(ctl.target),+d.v);moved(true)}else if(b.id==='back')aim();
   else if(d.id)pick(d.id,1);else if(d.m)trace(d.m,1)});
 // a topic opens as a page of its own
 for(const k of['care','myst'])$('#'+k).addEventListener('click',e=>{const m=e.target.closest('.big>summary');if(!m)return;e.preventDefault();if(at.top==null)go({t:k,top:$$('#'+k+' details.big').indexOf(m.parentElement)})});
+$('#lang').addEventListener('change',e=>setLang(e.target.value));
 $('#q').addEventListener('input',()=>D&&search());
 
 /* ---------- loading ---------- */
 const SIZE={"atlas.json": 207167, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 1862636};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
   return JSON.parse(await new Blob(ch).text())}
-(async()=>{lang();size();cam.position.set(0,0,4200);try{
+(async()=>{await loadLang();size();cam.position.set(0,0,4200);try{
   D=await get('atlas.json');D.parts.forEach(p=>parts[p.id]=p);D.points.forEach(p=>pts[p.c]=p);D.meridians.forEach(m=>mers[m.c]=m);lang();
   whole(0);const L=get('lines.json');
   for(const f of['mesh-muscle.json','mesh-bone.json','mesh-skin.json','mesh-inner.json']){(await get(f)).forEach(addMesh);if(f==='mesh-muscle.json')buildPoints(await L);paint()}
