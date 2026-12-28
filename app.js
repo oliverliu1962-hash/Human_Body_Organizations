@@ -299,5 +299,11 @@ async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw E
   for(const f of['mesh-muscle.json','mesh-bone.json','mesh-skin.json','mesh-inner.json']){(await get(f)).forEach(addMesh);if(f==='mesh-muscle.json')buildPoints(await L);paint()}
   $('#load').hidden=true;const h=decodeURIComponent(location.hash.slice(1)).replace(/-/g,'_');if(!sel&&!mer&&(parts[h]||pts[h]||items[h]))pick(h);
   getClips()}catch(err){$('#load').textContent=T('The body could not load. Check the connection and reload the page.','無法載入人體，請檢查網路後重新整理。');console.error(err)}})();
+// a newer version on the server: offer one tap to fetch it. Any failure is ignored, so the page works without it
+const VER=/\d{4}-\d\d-\d\d [A-Z]+/,mine=(document.querySelector('footer').textContent.match(VER)||[''])[0];let newer='',seen=0;
+async function checkNew(){if(!mine||newer||Date.now()-seen<6e4)return;seen=Date.now();try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=((await r.text()).match(VER)||[''])[0];if(v>mine){newer=v;$('#newver').hidden=false}}catch{}}
+$('#newver').addEventListener('click',async()=>{const b=$('#newver');b.disabled=true;try{await Promise.all([...document.scripts].map(x=>x.src).filter(u=>u.startsWith(location.origin)).map(u=>fetch(u,{cache:'reload'})))}catch{}
+  const u=new URL(location.href);u.searchParams.set('v',newer.split(' ')[1]);u.searchParams.set('t',Date.now());location.replace(u)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNew()});checkNew();
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).replace(/-/g,'_');if(D&&h!==sel&&h!==at.it)pick(h)});
 }
