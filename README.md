@@ -2,9 +2,11 @@
 
 An interactive 3D body atlas that shows Western anatomy and Chinese medicine on the same body, in English, Traditional Chinese, German, Dutch, Spanish, French, Italian, Portuguese, Japanese and Korean.
 
-- 182 muscles, bones, organs, glands, nerves, vessels and ligaments
-- 12 body systems, 27 hormones, 18 enzymes and 26 nutrients with their food sources
+- 186 muscles, bones, organs, glands, nerves, vessels and ligaments
+- 13 body systems, 27 hormones, 18 enzymes and 26 nutrients with their food sources
 - 15 neuroscience topics
+- Close-up drawings of the eye, ear, mouth and tooth with 51 named parts (`close.js`, `audio-close.json`)
+- Female and male reproductive systems, shown separately
 - 14 meridians and 361 acupuncture points, each with its traditional function, uses and safety notes
 - Spoken names in English and Mandarin; other languages use the voice of the phone or computer
 - One file per extra language (`lang-de.json`, `lang-ja.json` and so on). Add `?lang=de` to the address to open a language directly
