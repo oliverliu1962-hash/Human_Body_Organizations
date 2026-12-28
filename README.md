@@ -8,6 +8,7 @@ An interactive 3D body atlas that shows Western anatomy and Chinese medicine on 
 - Close-up drawings of the eye, ear, mouth and tooth with 51 named parts (`close.js`, `audio-close.json`)
 - Female and male reproductive systems, shown separately
 - 14 meridians and 361 acupuncture points, each with its traditional function, uses and safety notes
+- A "+ English" button shows the English beside any other language
 - Spoken names in English and Mandarin; other languages use the voice of the phone or computer
 - One file per extra language (`lang-de.json`, `lang-ja.json` and so on). Add `?lang=de` to the address to open a language directly
 - Guides to cupping, moxibustion and common injuries
