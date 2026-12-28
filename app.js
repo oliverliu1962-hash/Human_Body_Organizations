@@ -16,7 +16,7 @@ let at={t:'find',sub:null,sel:null,mer:null,it:null,top:null,y:0},trail=[];
 const TAB={sys:[SYSTEMS,'Systems','身體系統'],chem:[CHEM,'Hormones & enzymes','荷爾蒙與酵素'],nutr:[NUTR,'Nutrients','營養素'],neuro:[NEURO,'Neuroscience','腦科學'],close:[CLOSE,'Eyes, ears, mouth','眼耳口齒']},items={};
 for(const t in TAB)TAB[t][0].forEach(x=>items[x.id]={...x,tab:t,kind:t==='neuro'?['Neuroscience','腦科學']:t==='sys'?['Body system','身體系統']:t==='close'?['Close-up drawing','特寫圖']:t==='nutr'?{vit:['Vitamin','維生素'],min:['Mineral','礦物質'],oth:['Nutrient','營養素']}[x.g]:x.id[0]==='h'?['Hormone','荷爾蒙']:['Enzyme','酵素']});
 for(const d of CLOSE)d.p.forEach((k,i)=>{const [e,z,j,jz]=CPART[k];items[k]={id:k,e,z,j,jz,no:i+1,of:d.id,tab:'close',kind:[d.e,d.z]}});
-const ALLG=[...new Set([...GLANDS.endo,...GLANDS.exo])],FEM=new Set(['uterus','ovaries','fallopian','cervix','vagina','vulva']),SHY=new Set([...FEM,'testes','lymph_nodes']); // SHY: drawn only when asked for
+const ALLG=[...new Set([...GLANDS.endo,...GLANDS.exo])],FEM=new Set(['uterus','ovaries','fallopian','cervix','vagina','vulva']),MALE=new Set(['penis','urethra_m','epididymis','seminal','testes']),SHY=new Set([...FEM,...MALE,'lymph_nodes']); // SHY: drawn only when asked for
 const EL={Wood:['木','LR'],Fire:['火','HT'],Earth:['土','SP'],Metal:['金','LU'],Water:['水','KI'],Extra:['奇經','']};
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9zM16 8a5 5 0 0 1 0 8M18.500 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2" fill-rule="evenodd"/></svg>';
 let D,parts={},pts={},mers={},sel=null,mer=null;
@@ -49,7 +49,7 @@ function goTo(c,r,az,ph=Math.PI/2-.04){const s=new THREE.Spherical().setFromVect
 const fit=(w,h)=>{const t=Math.tan(cam.fov*Math.PI/360);return Math.max(h/2/t,w/2/t/cam.aspect)*1.18};
 const whole=az=>goTo(new THREE.Vector3(0,-10,0),fit(700,1720),az);
 const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Uint16Array(u.buffer)};
-const ORG={heart:'#c8323c',lungs:'#e59a97',trachea:'#dcd3c4',larynx:'#e4d9c6',esophagus:'#d08a72',stomach:'#dd8f7c',duodenum:'#e0a070',small_intestine:'#e8a58e',colon:'#c98068',appendix:'#d9563f',rectum:'#b86f5c',liver:'#8d3a2e',gallbladder:'#5f8f3e',spleen:'#7c3350',pancreas:'#e6bf78',kidneys:'#9c3f35',adrenals:'#e2b14e',ureters:'#e0c48a',bladder:'#e3b48a',prostate:'#c99073',testes:'#dcb7a2',thymus:'#dba7a0',eyes:'#f4f4f2',ears:'#e3b79f',vena_cava:'#3f63a8',jugular:'#3f63a8',thyroid:'#d0604f',parathyroid:'#f0c850',salivary:'#eaa58c',lacrimal:'#8fc3d8',ovaries:'#ecc9a0',uterus:'#d5857f',fallopian:'#e8a48e',cervix:'#b9585f',vagina:'#e3a0a0',vulva:'#dba08f',lymph_nodes:'#9ac46e'};
+const ORG={heart:'#c8323c',lungs:'#e59a97',trachea:'#dcd3c4',larynx:'#e4d9c6',esophagus:'#d08a72',stomach:'#dd8f7c',duodenum:'#e0a070',small_intestine:'#e8a58e',colon:'#c98068',appendix:'#d9563f',rectum:'#b86f5c',liver:'#8d3a2e',gallbladder:'#5f8f3e',spleen:'#7c3350',pancreas:'#e6bf78',kidneys:'#9c3f35',adrenals:'#e2b14e',ureters:'#e0c48a',bladder:'#e3b48a',prostate:'#c99073',testes:'#dcb7a2',thymus:'#dba7a0',eyes:'#f4f4f2',ears:'#e3b79f',vena_cava:'#3f63a8',jugular:'#3f63a8',thyroid:'#d0604f',parathyroid:'#f0c850',salivary:'#eaa58c',lacrimal:'#8fc3d8',ovaries:'#ecc9a0',uterus:'#d5857f',fallopian:'#e8a48e',cervix:'#b9585f',vagina:'#e3a0a0',vulva:'#dba08f',penis:'#dba08f',urethra_m:'#e8d08a',epididymis:'#c98a6a',seminal:'#e3b06a',lymph_nodes:'#9ac46e'};
 function color(p){const n=[...p.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
   if(p.s==='muscle')return new THREE.Color().setHSL(.004+(n%5)*.004,.56,.345+(n%7)*.017);
   return new THREE.Color(ORG[p.id]||{bone:'#ead9b8',nerve:'#e8c96a',vessel:'#c4303c',tissue:'#efe6d2'}[p.s]||'#d9a')}
@@ -169,7 +169,7 @@ function partHtml(p){
   +(p.m?fold('In Chinese medicine','中醫對應',`<p>${T(mers[p.m].f,mers[p.m].zf)}</p>${chips(['m'+p.m])}`):'')
   +sec(p.s==='muscle'?'Works with':'Connected to',p.s==='muscle'?'協同':'相關部位',[...rel])+sec('Pulls against','拮抗',[...opp])+sec('Acupoints over it','其上的穴位',p.x)
   +sec('Close-up drawing','特寫圖',CLOSE.filter(d=>d.g.includes(p.id)).map(d=>d.id))+sec('Body system','所屬系統',S_)+sec('Hormones made here','在此製造的荷爾蒙',made('h'))+sec('Enzymes made here','在此製造的酵素',made('e'))+sec('Nutrients it needs most','特別需要的營養素',N)
-  +(FEM.has(p.id)&&p.id!=='uterus'&&p.id!=='ovaries'&&p.id!=='fallopian'?'':fold('Photos','照片',`<p><a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.e.replace(/\(.*?\)/g,'')+' anatomy')}">${T('Photos and drawings on Wikimedia Commons','在 Wikimedia Commons 看照片與圖解')}</a></p>`))}
+  +(['vagina','vulva','cervix','penis','testes','epididymis','urethra_m'].includes(p.id)?'':fold('Photos','照片',`<p><a href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(p.e.replace(/\(.*?\)/g,'')+' anatomy')}">${T('Photos and drawings on Wikimedia Commons','在 Wikimedia Commons 看照片與圖解')}</a></p>`))}
 // points that must not be pressed by oneself; calf points where a clot must be ruled out
 const CARE={"p": "用拇指輕柔按壓 1 到 2 分鐘，有痠脹溫熱感即可。用力過度會瘀傷；針刺過深可能傷及肺、神經或血管，針刺請交給合格醫師。", "n": "請勿自行按壓或針刺此穴。此處構造脆弱，用力過度或刺入過深會造成傷害。", "t": "以上為傳統用法，多數尚未經研究證實，不能取代治療。", "a": "突然胸痛、呼吸困難或昏倒：先叫救護車，不要花時間按穴位。", "c": "小腿發熱、腫脹或突然疼痛時請勿按壓，可能是血栓，當天就要就醫。"};
 const NOP='ST1 BL1 ST9 ST10 ST11 ST12 LI18 ST17 SI17 RN1 DU1 DU28 RN22 HT1'.split(' '),CALF='BL40 BL55 BL56 BL57 BL58 KI9'.split(' ');
@@ -290,7 +290,7 @@ $('#lang').addEventListener('change',e=>setLang(e.target.value));
 $('#q').addEventListener('input',()=>D&&search());
 
 /* ---------- loading ---------- */
-const SIZE={"atlas.json": 210717, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 2052490};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
+const SIZE={"atlas.json": 214085, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 2261325};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
   return JSON.parse(await new Blob(ch).text())}
 (async()=>{await loadLang();size();cam.position.set(0,0,4200);try{

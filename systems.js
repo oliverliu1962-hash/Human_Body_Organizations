@@ -50,7 +50,7 @@ const SYSTEMS=[
  c:["Have regular cervical screening and mammograms.", "Ask about the HPV vaccine; it works best when given young.", "Train the pelvic floor.", "After menopause, look after bone and heart."],cz:["定期做子宮頸抹片與乳房攝影。", "詢問 HPV 疫苗，年輕時接種效果最好。", "鍛鍊骨盆底肌。", "停經後要照顧骨骼與心臟。"],
  w:"Bleeding after menopause or after sex, a breast lump, lasting pelvic pain or unusual discharge. In early pregnancy, strong pain on one side is an emergency.",wz:"停經後或性交後出血、乳房腫塊、持續的骨盆疼痛或異常分泌物。懷孕初期若單側劇痛，屬於急症。",
  t:"The Kidney stores essence; the Chong and Ren vessels govern menstruation and pregnancy.",tz:"腎藏精，衝任二脈主月經與妊娠。",n:"The model is male. These organs are simple shapes placed where they lie in a woman.",nz:"模型為男性，這些器官為示意形狀，放在女性的對應位置。"},
-{id:'s_male',e:"Male reproductive system",z:"男性生殖系統",a:["testes", "spermatic", "prostate"],k:["h_testosterone", "h_lhfsh"],g:["KI", "LR", "RN"],
+{id:'s_male',e:"Male reproductive system",z:"男性生殖系統",a:["testes", "epididymis", "spermatic", "seminal", "prostate", "urethra_m", "penis"],k:["h_testosterone", "h_lhfsh"],g:["KI", "LR", "RN"],
  j:"Makes sperm and testosterone.",jz:"製造精子與睪固酮。",
  h:["The pituitary signals the testes.", "Sperm are made all the time; each one takes two to three months.", "The deferent ducts carry them up to the prostate.", "The prostate and nearby glands add fluid to make semen."],hz:["腦下垂體通知睪丸。", "持續製造精子，每個約需兩到三個月成熟。", "輸精管把精子往上送到前列腺。", "前列腺與鄰近腺體加入液體，形成精液。"],
  c:["Discuss prostate checks with a doctor.", "Know how your testicles normally feel, so you notice a change.", "Train the pelvic floor.", "Do not smoke; it harms sperm and blood vessels."],cz:["與醫師討論前列腺檢查。", "了解自己睪丸平常的觸感，才能察覺變化。", "鍛鍊骨盆底肌。", "不要吸菸，菸會傷害精子與血管。"],
