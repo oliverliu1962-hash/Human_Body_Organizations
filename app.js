@@ -279,6 +279,7 @@ function lang(){zh=L==='zh';units.forEach(([e,t])=>{const h=zh?t:T(t);if(e.inner
   $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}" lang="${v[1]}">${v[0]}</option>`).join('');$('#lang').value=L;$('#lang').setAttribute('aria-label',T('Language','語言'));if(!D)return;mystery();render();search();$$('[data-go]').forEach(e=>e.innerHTML=e.dataset.go.split(',').map(chip).join(''));draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.say)say(d.say,d.l);
+  else if(b.id==='again')start();
   else if(!D)return;
   else if(d.t)go({t:d.t},{fresh:1});else if(b.id==='main'){$('#q').value='';search();go({},{fresh:1})}else if(b.id==='up')up();else if(d.sub)go({sub:d.sub},{fresh:!at.it});
   else if(d.v){goTo(ctl.target.clone(),cam.position.distanceTo(ctl.target),+d.v);moved(true)}else if(b.id==='back')aim();
@@ -290,15 +291,21 @@ $('#lang').addEventListener('change',e=>setLang(e.target.value));
 $('#q').addEventListener('input',()=>D&&search());
 
 /* ---------- loading ---------- */
-const SIZE={"atlas.json": 214085, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 2261325};let got=0;const total=Object.values(SIZE).reduce((a,b)=>a+b);
-async function get(f){const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#pct').textContent=Math.min(99,Math.round(got/total*100))+'%'}
-  return JSON.parse(await new Blob(ch).text())}
-(async()=>{await loadLang();size();cam.position.set(0,0,4200);try{
-  D=await get('atlas.json');D.parts.forEach(p=>parts[p.id]=p);D.points.forEach(p=>pts[p.c]=p);D.meridians.forEach(m=>mers[m.c]=m);lang();
-  whole(0);const L=get('lines.json');
-  for(const f of['mesh-muscle.json','mesh-bone.json','mesh-skin.json','mesh-inner.json']){(await get(f)).forEach(addMesh);if(f==='mesh-muscle.json')buildPoints(await L);paint()}
-  $('#load').hidden=true;const h=decodeURIComponent(location.hash.slice(1)).replace(/-/g,'_');if(!sel&&!mer&&(parts[h]||pts[h]||items[h]))pick(h);
-  getClips()}catch(err){$('#load').textContent=T('The body could not load. Check the connection and reload the page.','無法載入人體，請檢查網路後重新整理。');console.error(err)}})();
+const SIZE={"atlas.json": 214085, "lines.json": 55584, "mesh-muscle.json": 3143205, "mesh-bone.json": 1392133, "mesh-skin.json": 408391, "mesh-inner.json": 2261325};const total=Object.values(SIZE).reduce((a,b)=>a+b);
+const done_={},pct=()=>{const e=$('#pct');if(e)e.textContent=Math.min(99,Math.round(Object.values(done_).reduce((a,b)=>a+b,0)/total*100))+'%'},wait=ms=>new Promise(r=>setTimeout(r,ms));
+// one file, tried up to 4 times; a try that stands still for 20 seconds is given up. Later tries skip the browser's saved copy
+async function get(f){for(let n=0;;n++){const c=new AbortController();let tm;const alive=()=>{clearTimeout(tm);tm=setTimeout(()=>c.abort(),2e4)};
+  try{alive();const r=await fetch(f,{cache:n?'reload':'no-cache',signal:c.signal});if(!r.ok)throw Error(f+' '+r.status);const rd=r.body.getReader(),ch=[];done_[f]=0;
+    for(;;){alive();const {done,value}=await rd.read();if(done)break;ch.push(value);done_[f]+=value.length;pct()}
+    const x=JSON.parse(await new Blob(ch).text());clearTimeout(tm);return x}
+  catch(e){clearTimeout(tm);done_[f]=0;if(n>2)throw e;await wait([800,2500,6000][n])}}}
+const LOAD0=$('#load').innerHTML,have={};
+async function start(){$('#load').hidden=false;$('#load').innerHTML=LOAD0;try{
+  if(!D){D=await get('atlas.json');D.parts.forEach(p=>parts[p.id]=p);D.points.forEach(p=>pts[p.c]=p);D.meridians.forEach(m=>mers[m.c]=m);lang();whole(0)}
+  for(const f of['mesh-muscle.json','lines.json','mesh-bone.json','mesh-skin.json','mesh-inner.json'])if(!have[f]){const x=await get(f);f==='lines.json'?buildPoints(x):x.forEach(addMesh);have[f]=1;paint()}
+  $('#load').hidden=true;const h=decodeURIComponent(location.hash.slice(1)).replace(/-/g,'_');if(sel||mer||at.it)aim();else if(parts[h]||pts[h]||items[h])pick(h);
+  getClips()}catch(err){console.error(err);$('#load').innerHTML=`<button id="again">${T('The body did not load fully. Tap to try again.','人體未完全載入，點此重試。')}</button>`}}
+(async()=>{await loadLang();size();cam.position.set(0,0,4200);await start()})();
 // a newer version on the server: offer one tap to fetch it. Any failure is ignored, so the page works without it
 const VER=/\d{4}-\d\d-\d\d [A-Z]+/,mine=(document.querySelector('footer').textContent.match(VER)||[''])[0];let newer='',seen=0;
 async function checkNew(){if(!mine||newer||Date.now()-seen<6e4)return;seen=Date.now();try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=((await r.text()).match(VER)||[''])[0];if(v>mine){newer=v;$('#newver').hidden=false}}catch{}}
